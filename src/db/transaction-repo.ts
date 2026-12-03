@@ -652,6 +652,26 @@ export async function getRunningBalance(date: string): Promise<number> {
 }
 
 /**
+ * Exact opening balance carried into a bounded range: the running balance over
+ * all accounts for every transaction strictly before `date`.
+ *
+ * Mirrors `getRunningBalance`'s ledger/account scope (income +, expense −,
+ * transfers net to zero) so the report's opening balance matches the daily
+ * balance in CashBookScreen. `date` is stored as `YYYY-MM-DD` (ISO), so direct
+ * comparison is correct.
+ */
+export async function getOpeningBalanceBefore(date: string): Promise<number> {
+  const db = getDatabase();
+  const row = await db.getFirstAsync<{ balance: number }>(
+    `SELECT COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE -amount END), 0) AS balance
+     FROM transactions
+     WHERE date < ?`,
+    date
+  );
+  return row?.balance ?? 0;
+}
+
+/**
  * Attaches a per-entry running balance (cash in hand) to a day's ledger rows.
  *
  * `listLedgerRange` returns the day's rows newest-first (date DESC, id DESC);

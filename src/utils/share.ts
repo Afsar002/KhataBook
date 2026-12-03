@@ -25,19 +25,24 @@ export async function writeAndShareFile({
   mimeType,
   dialogTitle,
 }: ShareFileOptions): Promise<void> {
-  const file = new File(Paths.cache, filename);
-  if (file.exists) {
-    file.delete();
-  }
-  file.create();
-  file.write(content);
+  try {
+    const file = new File(Paths.cache, filename);
+    if (file.exists) {
+      file.delete();
+    }
+    file.create();
+    file.write(content);
 
-  if (await Sharing.isAvailableAsync()) {
-    await Sharing.shareAsync(file.uri, {
-      mimeType,
-      dialogTitle,
-      UTI: mimeType,
-    });
+    if (await Sharing.isAvailableAsync()) {
+      await Sharing.shareAsync(file.uri, {
+        mimeType,
+        dialogTitle,
+        UTI: mimeType,
+      });
+    }
+    // Without a share sheet the file still exists in app storage.
+  } catch (error) {
+    console.error('[writeAndShareFile] failed:', error);
+    throw error;
   }
-  // Without a share sheet the file still exists in app storage.
 }

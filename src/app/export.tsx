@@ -36,7 +36,7 @@ import { listParties, listPartyTransactionsAsc } from '@/db/party-repo';
 import { useMonthlyReport } from '@/hooks/use-monthly-report';
 import type { Party, PartyDirection } from '@/types';
 import { computeStatementReport, type StatementInclude, DEFAULT_INCLUDE } from '@/utils/statement';
-import { listLedgerRange } from '@/db/transaction-repo';
+import { getOpeningBalanceBefore, listLedgerRange } from '@/db/transaction-repo';
 import { rangePresets, type RangePreset } from '@/utils/date-range';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -220,10 +220,18 @@ export default function ExportScreen() {
           return;
         }
 
+        // Carry-forward: opening balance from all transactions strictly before `from`.
+        const openingBalance = from ? await getOpeningBalanceBefore(from) : 0;
+
         const rangeLabel = from && to ? `${from}-to-${to}` : from ?? to ?? 'all';
 
         if (exportFormat === 'pdf') {
-          const pdfBytes = await buildTransactionsPdf({ dateFrom: from ?? '', dateTo: to ?? '', entries });
+          const pdfBytes = await buildTransactionsPdf({
+            dateFrom: from ?? '',
+            dateTo: to ?? '',
+            entries,
+            openingBalance,
+          });
           await writeAndShareFile({
             filename: `dailykhata-transactions-${rangeLabel}.pdf`,
             content: pdfBytes,
@@ -232,7 +240,7 @@ export default function ExportScreen() {
           });
           feedback.toast({ message: 'Transactions PDF generated', tone: 'success' });
         } else {
-          const wb = transactionsToExcel(entries);
+          const wb = transactionsToExcel(entries, openingBalance);
           const excelBytes = await saveWorkbook(wb);
           await writeAndShareFile({
             filename: `dailykhata-transactions-${rangeLabel}.xlsx`,
@@ -244,9 +252,11 @@ export default function ExportScreen() {
         }
       }
     } catch (error) {
-      feedback.toast({
+      console.error('[ExportScreen] export failed:', error);
+      feedback.alert({
+        title: 'Export failed',
         message: error instanceof Error ? error.message : String(error),
-        tone: 'error',
+        tone: 'danger',
       });
     } finally {
       setBusy(false);

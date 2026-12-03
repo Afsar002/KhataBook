@@ -289,8 +289,8 @@ function drawFiguresBox(
   const titleY = top - pad - titleSize;
   r.draw(title, MARGIN + pad, titleY, titleSize, r.bold, DARK);
 
-  // Row 2 & 3: 3 columns
-  const cellW = (CONTENT_W - pad * 2) / 3;
+  // Row 2 & 3: one column per figure.
+  const cellW = (CONTENT_W - pad * 2) / figures.length;
   const labelY = titleY - rowGap - labelSize;
   const valueY = labelY - rowGap - valueSize;
 
@@ -614,11 +614,13 @@ export interface TransactionsPdfInput {
   dateTo: string;
   /** Feed rows. Reversed inside so the PDF always prints oldest → newest. */
   entries: LedgerRow[];
+  /** Closing balance carried in from all transactions strictly before `dateFrom`. Defaults to 0 (all-time). */
+  openingBalance?: number;
 }
 
 /** Renders a "Transactions Report" with a summary box and a Date | Notes/Category | Deposit | Withdraw | Balance table. */
 export async function buildTransactionsPdf(input: TransactionsPdfInput): Promise<Uint8Array> {
-  const { dateFrom, dateTo, entries: newestFirst } = input;
+  const { dateFrom, dateTo, entries: newestFirst, openingBalance } = input;
   // Ledgers come in newest-first (matching the app's screens); the report reads
   // chronologically, so print oldest → newest.
   const entries = newestFirst.slice().reverse();
@@ -629,7 +631,8 @@ export async function buildTransactionsPdf(input: TransactionsPdfInput): Promise
 
   drawBrandHeader(r, 'Transactions Report', formatReportRange(dateFrom, dateTo));
 
-  // Summary figures (Income / Expense / Net)
+  // Summary figures
+  const open = openingBalance ?? 0;
   let totalIncome = 0;
   let totalExpense = 0;
   for (const e of entries) {
@@ -637,11 +640,12 @@ export async function buildTransactionsPdf(input: TransactionsPdfInput): Promise
     else if (e.kind === 'expense') totalExpense += e.amount;
     // transfers and opening balance are ignored for the summary
   }
-  const net = totalIncome - totalExpense;
+  const closingBalance = open + totalIncome - totalExpense;
   drawFiguresBox(r, 'Summary', [
+    { label: 'Opening Balance', value: r.money(open) },
     { label: 'Total Income', value: r.money(totalIncome), color: BRAND },
     { label: 'Total Expense', value: r.money(totalExpense), color: RED },
-    { label: 'Net Balance', value: r.money(net), color: net >= 0 ? BRAND : RED },
+    { label: 'Closing Balance', value: r.money(closingBalance), color: closingBalance >= 0 ? BRAND : RED },
   ]);
 
   // Table columns: Date | Notes/Category | Deposit | Withdraw | Balance.
@@ -668,14 +672,19 @@ export async function buildTransactionsPdf(input: TransactionsPdfInput): Promise
     drawEmptyTable(r, 'No transactions in this range.');
   } else {
     let zebra = false;
-    let running = 0;
+    let running = open;
+    // Opening Balance row — the carry-forward that seeds the running balance.
+    if (dateFrom) {
+      running = drawOpeningBalanceRow(r, cols, dateFrom, running, zebra);
+      zebra = !zebra;
+    }
     for (const entry of entries) {
       running = drawTransactionRow(r, cols, entry, running, zebra);
       zebra = !zebra;
     }
-    // Totals row — the Balance cell shows the final running balance, which
-    // equals totalIncome − totalExpense (transfers never move the running sum).
-    drawTransactionTotals(r, cols, totalIncome, totalExpense);
+    // Totals row — Balance cell shows the final running balance (= closing
+    // balance), matching the daily balance on endDate.
+    drawTransactionTotals(r, cols, totalIncome, totalExpense, closingBalance);
   }
 
   addFooters(r);
@@ -689,6 +698,37 @@ function rowCategoryAccount(entry: LedgerRow): string {
     return `${entry.fromAccountName ?? ''} → ${entry.toAccountName ?? ''}`;
   }
   return entry.categoryName ?? entry.accountName ?? '';
+}
+
+/** One table row for the opening-balance carry-forward (deposit/withdraw are dashes). Returns the running balance (unchanged). */
+function drawOpeningBalanceRow(r: Renderer, cols: Column[], dateLabel: string, running: number, zebra: boolean): number {
+  const rowH = 16;
+  r.ensure(rowH + 4);
+  const y = r.y;
+  if (zebra) {
+    r.page.drawRectangle({
+      x: MARGIN,
+      y: y - 2,
+      width: CONTENT_W,
+      height: 10,
+      color: LIGHT,
+    });
+  }
+  const dateCol = cols[0];
+  const noteCol = cols.find((c) => c.key === 'note') ?? cols[1];
+  const depositCol = cols.find((c) => c.key === 'deposit') ?? cols[2];
+  const withdrawCol = cols.find((c) => c.key === 'withdraw') ?? cols[3];
+  const balanceCol = cols.find((c) => c.key === 'balance') ?? cols[4];
+
+  r.draw(formatISOToDisplay(dateLabel), dateCol.x, y, 9.5, r.regular, DARK);
+  r.draw('Opening Balance', noteCol.x, y, 9.5, r.regular, DARK);
+  r.drawRight('—', depositCol.x + depositCol.width, y, 9.5, r.regular, MUTED);
+  r.drawRight('—', withdrawCol.x + withdrawCol.width, y, 9.5, r.regular, MUTED);
+  const balanceColor = running >= 0 ? DARK : RED;
+  r.drawRight(r.money(running, r.regular), balanceCol.x + balanceCol.width, y, 9.5, r.regular, balanceColor);
+
+  r.y = y - rowH;
+  return running;
 }
 
 /**
@@ -767,8 +807,8 @@ function drawTransactionRow(r: Renderer, cols: Column[], entry: LedgerRow, runni
   return running;
 }
 
-/** Totals row at the bottom of the transactions table. */
-function drawTransactionTotals(r: Renderer, cols: Column[], totalIncome: number, totalExpense: number): void {
+/** Totals row at the bottom of the transactions table. Balance cell shows the closing balance (= opening + income − expense). */
+function drawTransactionTotals(r: Renderer, cols: Column[], totalIncome: number, totalExpense: number, closingBalance: number): void {
   r.ensure(26);
   const y = r.y;
   r.page.drawRectangle({ x: MARGIN, y: y + 2, width: CONTENT_W, height: 0.8, color: BORDER });
@@ -782,9 +822,8 @@ function drawTransactionTotals(r: Renderer, cols: Column[], totalIncome: number,
   const balanceCol = cols.find((c) => c.key === 'balance') ?? cols[4];
   r.drawRight(r.money(totalIncome), depositCol.x + depositCol.width, y, 9.5, r.bold, BRAND);
   r.drawRight(r.money(totalExpense), withdrawCol.x + withdrawCol.width, y, 9.5, r.bold, RED);
-  const net = totalIncome - totalExpense;
-  const netColor = net >= 0 ? BRAND : RED;
-  r.drawRight(r.money(net), balanceCol.x + balanceCol.width, y, 9.5, r.bold, netColor);
+  const closingColor = closingBalance >= 0 ? BRAND : RED;
+  r.drawRight(r.money(closingBalance), balanceCol.x + balanceCol.width, y, 9.5, r.bold, closingColor);
 
   r.y = y - 22;
 }

@@ -33,6 +33,7 @@ import { ThemedText } from "@/components/themed-text";
 import { InterFonts, Radius, Spacing } from "@/constants/theme";
 import {
     editRouteForLedgerRow,
+    getOpeningBalanceBefore,
     listDaySummaries,
     listLedgerRange,
     runningCashInHand,
@@ -56,7 +57,7 @@ type LedgerDayGroup = {
   date: string;
   out: number;
   in: number;
-  data: LedgerRow[];
+  data: LedgerRowWithBalance[];
 };
 
 function ledgerOutIn(row: LedgerRow): {
@@ -75,7 +76,7 @@ function ledgerOutIn(row: LedgerRow): {
 }
 
 function ledgerNote(row: LedgerRow): string {
-  const main = (row.partyName ?? row.category ?? row.account ?? "").trim();
+  const main = (row.categoryName ?? row.accountName ?? "").trim();
   const note = (row.note ?? "").trim();
   if (main && note) return `${main} · ${note}`;
   return main || note;
@@ -189,10 +190,12 @@ function ReportDaily({ from, to }: { from?: string; to?: string }) {
         });
         return;
       }
+      const openingBalance = from ? await getOpeningBalanceBefore(from) : 0;
       const pdfBytes = await buildTransactionsPdf({
         dateFrom: from ?? "",
         dateTo: to ?? "",
         entries: data,
+        openingBalance,
       });
       const rangeLabel =
         from && to ? `${from}-to-${to}` : (from ?? to ?? "all");
@@ -316,18 +319,48 @@ function ReportDaily({ from, to }: { from?: string; to?: string }) {
   );
 }
 
+type LedgerRowWithBalance = LedgerRow & { runningBalance: number };
+
 function ReportHistory({ from, to }: { from?: string; to?: string }) {
   const theme = useTheme();
-  const [entries, setEntries] = useState<LedgerRow[]>([]);
+  const [rows, setRows] = useState<LedgerRowWithBalance[]>([]);
+  const [openingBalance, setOpeningBalance] = useState(0);
+  const [totalIncome, setTotalIncome] = useState(0);
+  const [totalExpense, setTotalExpense] = useState(0);
+  const [closingBalance, setClosingBalance] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useFocusEffect(
     useCallback(() => {
       let mounted = true;
       setLoading(true);
-      listLedgerRange(from, to).then((data) => {
+      Promise.all([
+        listLedgerRange(from, to),
+        from ? getOpeningBalanceBefore(from) : Promise.resolve(0),
+      ]).then(([data, open]) => {
         if (!mounted) return;
-        setEntries(data);
+        setOpeningBalance(open);
+        let running = open;
+        let income = 0;
+        let expense = 0;
+        const rowsWithBalance: LedgerRowWithBalance[] = [];
+        for (const e of [...data].reverse()) {
+          let runningAfter = running;
+          if (e.kind === "income") {
+            runningAfter += e.amount;
+            income += e.amount;
+          } else if (e.kind === "expense") {
+            runningAfter -= e.amount;
+            expense += e.amount;
+          }
+          const row: LedgerRowWithBalance = { ...e, runningBalance: runningAfter };
+          running = runningAfter;
+          rowsWithBalance.push(row);
+        }
+        setRows(rowsWithBalance);
+        setTotalIncome(income);
+        setTotalExpense(expense);
+        setClosingBalance(running);
         setLoading(false);
       });
       return () => {
@@ -338,7 +371,7 @@ function ReportHistory({ from, to }: { from?: string; to?: string }) {
 
   const historyGroups = useMemo<LedgerDayGroup[]>(() => {
     const byDate = new Map<string, LedgerDayGroup>();
-    for (const row of entries) {
+    for (const row of rows) {
       let group = byDate.get(row.date);
       if (!group) {
         group = { date: row.date, out: 0, in: 0, data: [] };
@@ -350,7 +383,7 @@ function ReportHistory({ from, to }: { from?: string; to?: string }) {
       if (receive) group.in += receive;
     }
     return Array.from(byDate.values());
-  }, [entries]);
+  }, [rows]);
 
   const openHistoryEntry = useCallback((row: LedgerRow) => {
     const route = editRouteForLedgerRow(row);
@@ -361,6 +394,52 @@ function ReportHistory({ from, to }: { from?: string; to?: string }) {
 
   return (
     <View style={styles.historyWrap}>
+      {/* Summary header: Opening Balance | Total Income | Total Expense | Closing Balance */}
+      <Card style={styles.summaryCard} pad={false}>
+        <View style={styles.summaryRow}>
+          <View style={styles.summaryCell}>
+            <ThemedText type="small" themeColor="textSecondary">
+              Opening Balance
+            </ThemedText>
+            <ThemedText style={styles.summaryValue}>{formatINR(openingBalance)}</ThemedText>
+          </View>
+          <View style={[styles.summaryCell, styles.summaryDivider]}>
+            <ThemedText type="small" themeColor="textSecondary">Total Income</ThemedText>
+            <ThemedText style={[styles.summaryValue, { color: theme.income }]}>
+              {formatINR(totalIncome)}
+            </ThemedText>
+          </View>
+          <View style={[styles.summaryCell, styles.summaryDivider]}>
+            <ThemedText type="small" themeColor="textSecondary">Total Expense</ThemedText>
+            <ThemedText style={[styles.summaryValue, { color: theme.expense }]}>
+              {formatINR(totalExpense)}
+            </ThemedText>
+          </View>
+          <View style={styles.summaryCell}>
+            <ThemedText type="smallBold" themeColor="textSecondary">
+              Closing Balance
+            </ThemedText>
+            <ThemedText style={[styles.summaryValue, styles.summaryTotal]}>
+              {formatINR(closingBalance)}
+            </ThemedText>
+          </View>
+        </View>
+      </Card>
+
+      {/* Opening Balance carry-forward row at the top of the transactions table. */}
+      {from && (
+        <View style={styles.openingRowWrap}>
+          <PartyDayEntryCard
+            time=""
+            date={from}
+            note="Opening Balance"
+            give={null}
+            receive={null}
+            runningBalance={openingBalance}
+          />
+        </View>
+      )}
+
       <View style={styles.columnHeaders}>
         <ThemedText
           type="small"
@@ -399,7 +478,7 @@ function ReportHistory({ from, to }: { from?: string; to?: string }) {
             in={section.in}
           />
         )}
-        renderItem={({ item }: { item: LedgerRow }) => (
+        renderItem={({ item }: { item: LedgerRowWithBalance }) => (
           <HistoryEntryRow item={item} onPress={() => openHistoryEntry(item)} />
         )}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -429,7 +508,7 @@ function HistoryEntryRow({
   item,
   onPress,
 }: {
-  item: LedgerRow;
+  item: LedgerRowWithBalance;
   onPress: () => void;
 }) {
   const { give, receive } = ledgerOutIn(item);
@@ -441,6 +520,7 @@ function HistoryEntryRow({
       note={ledgerNote(item)}
       give={give}
       receive={receive}
+      runningBalance={item.runningBalance}
       hasAttachments={item.hasAttachments}
       onPress={route ? onPress : undefined}
     />
@@ -621,6 +701,37 @@ const styles = StyleSheet.create({
   },
   historyContent: {
     paddingBottom: Spacing.four,
+  },
+  summaryCard: {
+    borderWidth: 1,
+    borderRadius: Radius.card,
+    overflow: 'hidden',
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+  },
+  summaryCell: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  summaryDivider: {
+    width: StyleSheet.hairlineWidth,
+    alignSelf: 'stretch',
+    marginVertical: Spacing.two,
+  },
+  summaryValue: {
+    fontFamily: InterFonts.semibold,
+    fontSize: 15,
+  },
+  summaryTotal: {
+    fontFamily: InterFonts.bold,
+    fontSize: 16,
+  },
+  openingRowWrap: {
+    paddingHorizontal: Spacing.three,
+    paddingBottom: Spacing.two,
   },
   dayGroupHeader: {
     flexDirection: "row",

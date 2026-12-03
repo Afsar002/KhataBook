@@ -386,7 +386,7 @@ describe('transactions PDF', () => {
     expect(text).toContain('Transactions Report');
     expect(text).toContain('Total Income');
     expect(text).toContain('Total Expense');
-    expect(text).toContain('Net');
+    expect(text).toContain('Closing Balance');
     expect(text).toContain('Cash sale');
     expect(text).toContain('Rent');
     expect(text).toContain('Cash to bank');

@@ -125,13 +125,29 @@ export function partyStatementToExcel(
 }
 
 /**
- * Transactions list → Excel workbook.
- * Sheet "Transactions" — Date | Type | Note | Category | Account | Amount (signed number)
+ * Transactions list → Excel workbook with carry-forward.
+ * Sheet "Summary" — Opening Balance | Total Income | Total Expense | Closing Balance.
+ * Sheet "Transactions" — Date | Type | Note | Category | Account | Amount | Balance
+ *   (oldest → newest, with a synthetic Opening Balance row at the top and a
+ *   Totals row at the bottom; Balance is the running carry-forward balance).
  */
-export function transactionsToExcel(entries: LedgerRow[]): XLSX.WorkBook {
+export function transactionsToExcel(entries: LedgerRow[], openingBalance: number): XLSX.WorkBook {
   const wb = createWorkbook();
 
-  const data = entries.map((e) => {
+  // Oldest → newest so the running balance builds chronologically.
+  const chronological = [...entries].reverse();
+
+  let totalIncome = 0;
+  let totalExpense = 0;
+  let running = openingBalance;
+
+  // Transactions sheet rows: Date | Type | Note | Category | Account | Amount | Balance
+  const txnData: (string | number)[][] = [];
+
+  // Opening Balance carry-forward row at the top.
+  txnData.push(['', 'Opening Balance', '', '', '', openingBalance, running]);
+
+  for (const e of chronological) {
     let type = '';
     let amount = 0;
     let category = '';
@@ -141,26 +157,46 @@ export function transactionsToExcel(entries: LedgerRow[]): XLSX.WorkBook {
       type = 'Opening Balance';
       amount = e.amount;
       account = e.accountName ?? '';
+      // Opening entries within the range don't move the running balance beyond
+      // the carry-forward already seeded (matches the PDF report logic).
     } else if (e.kind === 'transfer') {
       type = 'Transfer';
       amount = e.amount;
       category = `${e.fromAccountName ?? ''} → ${e.toAccountName ?? ''}`;
+      // Transfers net to zero for total cash in hand.
     } else if (e.kind === 'income') {
       type = 'Income';
       amount = e.amount;
+      totalIncome += e.amount;
       category = e.categoryName ?? '';
       account = e.accountName ?? '';
+      running += e.amount;
     } else {
       type = 'Expense';
       amount = -e.amount;
+      totalExpense += e.amount;
       category = e.categoryName ?? '';
       account = e.accountName ?? '';
+      running -= e.amount;
     }
 
-    return [e.date, type, e.note, category, account, amount];
-  });
+    txnData.push([e.date, type, e.note, category, account, amount, running]);
+  }
 
-  addSheet(wb, 'Transactions', ['Date', 'Type', 'Note', 'Category', 'Account', 'Amount'], data, [12, 16, 30, 20, 20, 16]);
+  const closingBalance = running;
+
+  // Summary sheet
+  const summaryData = [
+    ['Opening Balance', formatINR(openingBalance)],
+    ['Total Income', formatINR(totalIncome)],
+    ['Total Expense', formatINR(totalExpense)],
+    ['Closing Balance', formatINR(closingBalance)],
+  ];
+  addSheet(wb, 'Summary', ['Field', 'Value'], summaryData, [25, 25]);
+
+  // Transactions sheet
+  txnData.push(['', 'Totals', '', '', '', totalIncome, closingBalance]);
+  addSheet(wb, 'Transactions', ['Date', 'Type', 'Note', 'Category', 'Account', 'Amount', 'Balance'], txnData, [12, 16, 30, 20, 20, 16, 16]);
 
   return wb;
 }
