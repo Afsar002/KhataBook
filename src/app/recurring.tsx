@@ -335,7 +335,10 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
   },
   actionButton: {
-    padding: Spacing.one,
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   loadingContainer: {
     flex: 1,

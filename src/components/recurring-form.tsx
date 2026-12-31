@@ -355,7 +355,7 @@ export function RecurringForm({
                     ]}>
                     <ThemedText
                       type="smallBold"
-                      style={[styles.dayLabel, { color: selected ? '#FFFFFF' : theme.text }]}>
+                      style={[styles.dayLabel, { color: selected ? theme.onPrimary : theme.text }]}>
                       {dayOfWeekLabel(day).slice(0, 3)}
                     </ThemedText>
                   </Pressable>
@@ -385,8 +385,9 @@ export function RecurringForm({
                       pressed && styles.pressed,
                     ]}>
                     <ThemedText
+                      tabular
                       type="smallBold"
-                      style={[styles.dayLabel, { color: selected ? '#FFFFFF' : theme.text }]}>
+                      style={[styles.dayLabel, { color: selected ? theme.onPrimary : theme.text }]}>
                       {day}
                     </ThemedText>
                   </Pressable>
@@ -494,9 +495,9 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
   },
   dayButton: {
-    width: 40,
-    height: 40,
-    borderRadius: Radius.button,
+    width: 44,
+    height: 44,
+    borderRadius: Radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },

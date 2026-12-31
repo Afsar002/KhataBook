@@ -49,7 +49,7 @@ export function Sidebar({ items }: { items: SidebarItem[] }) {
     <View style={[styles.rail, { backgroundColor: theme.card, borderRightColor: theme.border }]}>
       <View style={styles.brand}>
         <View style={[styles.brandMark, { backgroundColor: theme.primary }]}>
-          <ThemedText style={styles.brandMarkText}>K</ThemedText>
+          <ThemedText style={[styles.brandMarkText, { color: theme.onPrimary }]}>K</ThemedText>
         </View>
         <ThemedText style={styles.brandName}>DailyKhata</ThemedText>
       </View>

@@ -42,7 +42,11 @@ export function LargeButton({
         : variant === 'danger'
           ? theme.danger
           : theme.primary;
-  const foreground = isOutline ? theme.text : '#FFFFFF';
+  const foreground = isOutline
+    ? theme.text
+    : variant === 'expense' || variant === 'danger'
+      ? theme.onDanger
+      : theme.onPrimary;
   const borderColor = isOutline ? theme.border : 'transparent';
 
   const handlePress = () => {
@@ -69,14 +73,14 @@ export function LargeButton({
         disabled && styles.disabled,
         style,
       ]}>
-      {Icon ? <Icon size={26} color={foreground} strokeWidth={2.4} /> : null}
+      {Icon ? <Icon size={22} color={foreground} strokeWidth={2} /> : null}
       <View style={styles.labelWrap}>
         <ThemedText style={[styles.title, { color: foreground }]}>{title}</ThemedText>
         {subtitle ? (
           <ThemedText
             style={[
               styles.subtitle,
-              { color: isOutline ? theme.textSecondary : 'rgba(255, 255, 255, 0.9)' },
+              { color: isOutline ? theme.textSecondary : foreground, opacity: isOutline ? 1 : 0.85 },
             ]}>
             {subtitle}
           </ThemedText>
@@ -109,7 +113,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: InterFonts.semibold,
-    fontSize: 22,
+    fontSize: 18,
     textAlign: 'center',
   },
   subtitle: {

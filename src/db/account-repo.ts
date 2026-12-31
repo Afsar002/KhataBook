@@ -1,4 +1,5 @@
 /** Account queries. */
+import { getCachedAccounts, invalidateAccountsCache, setCachedAccounts } from '@/db/cache';
 import { getDatabase, nowIso } from '@/db/database';
 import { ACCOUNT_BASE, FTS_TABLE, ftsMatchQuery, isFtsEnabled } from '@/db/search-index';
 import { enqueueChange } from '@/db/sync/queue';
@@ -14,10 +15,16 @@ export interface NewAccount {
 }
 
 export async function listAccounts(): Promise<Account[]> {
+  const cached = getCachedAccounts();
+  if (cached) {
+    return cached;
+  }
   const db = getDatabase();
-  return db.getAllAsync<Account>(
+  const rows = await db.getAllAsync<Account>(
     'SELECT id, name, type, opening_balance AS openingBalance, sort_order AS sortOrder FROM accounts ORDER BY sort_order, id'
   );
+  setCachedAccounts(rows);
+  return rows;
 }
 
 /**
@@ -185,6 +192,7 @@ export async function addAccount(input: NewAccount): Promise<number> {
   });
 
   await enqueueChange(db, 'accounts', recordUuid, 'insert', { name: input.name.trim(), type: input.type });
+  invalidateAccountsCache();
   return accountId;
 }
 
@@ -206,6 +214,7 @@ export async function renameAccount(id: number, name: string): Promise<void> {
       await enqueueChange(db, 'accounts', row.uuid, 'update');
     }
   });
+  invalidateAccountsCache();
 }
 
 /** Deletes an account, but only when it has no entries (income/expense/transfers). */
@@ -233,5 +242,6 @@ export async function deleteAccount(id: number): Promise<boolean> {
       await enqueueChange(db, 'accounts', row.uuid, 'delete');
     }
   });
+  invalidateAccountsCache();
   return true;
 }

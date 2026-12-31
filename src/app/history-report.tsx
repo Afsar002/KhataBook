@@ -5,7 +5,7 @@
  */
 import { router, useFocusEffect } from "expo-router";
 import { ChevronRight, CircleHelp, Download } from "lucide-react-native";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import {
     ActivityIndicator,
     FlatList,
@@ -17,11 +17,10 @@ import {
 
 import { Card } from "@/components/card";
 import {
-    DEFAULT_DURATION,
-    DurationPicker,
-    durationBounds,
-    type DurationKey,
-} from "@/components/duration-picker";
+    DateRangePicker,
+    currentMonthRange,
+    type DateRange,
+} from "@/components/date-range-picker";
 import { EmptyState } from "@/components/empty-state";
 import { feedback } from "@/components/feedback";
 import { LargeButton } from "@/components/large-button";
@@ -46,34 +45,17 @@ import {
     formatDayMonth,
     formatINR,
     formatISOToDisplay,
-    formatRangeDate,
 } from "@/utils/format";
 import { buildTransactionsPdf } from "@/utils/pdf";
+import {
+    computeHistoryReport,
+    ledgerOutIn,
+    type LedgerDayGroup,
+    type LedgerRowWithBalance,
+} from "@/utils/report-ledger";
 import { writeAndShareFile } from "@/utils/share";
 
 type ReportView = "daily" | "history";
-
-type LedgerDayGroup = {
-  date: string;
-  out: number;
-  in: number;
-  data: LedgerRowWithBalance[];
-};
-
-function ledgerOutIn(row: LedgerRow): {
-  give: number | null;
-  receive: number | null;
-} {
-  const amt = Math.abs(row.amount);
-  if (row.kind === "expense") return { give: amt, receive: null };
-  if (row.kind === "income") return { give: null, receive: amt };
-  if (row.kind === "transfer") {
-    return row.amount < 0
-      ? { give: amt, receive: null }
-      : { give: null, receive: amt };
-  }
-  return { give: null, receive: null };
-}
 
 function ledgerNote(row: LedgerRow): string {
   const main = (row.categoryName ?? row.accountName ?? "").trim();
@@ -86,8 +68,7 @@ export default function HistoryReportScreen() {
   const theme = useTheme();
   const { contentMaxWidth } = useResponsiveLayout();
   const [view, setView] = useState<ReportView>("daily");
-  const [duration, setDuration] = useState<DurationKey>(DEFAULT_DURATION);
-  const bounds = useMemo(() => durationBounds(duration), [duration]);
+  const [range, setRange] = useState<DateRange>(() => currentMonthRange());
 
   return (
     <Screen scroll={false}>
@@ -99,7 +80,7 @@ export default function HistoryReportScreen() {
               onPress={() =>
                 feedback.toast({
                   message:
-                    "Browse days by duration, or toggle to History for all detailed entries.",
+                    "Pick a date range, or toggle to Detailed History for all entries.",
                   tone: "info",
                 })
               }
@@ -112,31 +93,7 @@ export default function HistoryReportScreen() {
           }
         />
 
-        <Card style={styles.rangeCard} pad={false}>
-          <View style={styles.rangeRow}>
-            <View style={styles.rangeCell}>
-              <ThemedText type="small" themeColor="textSecondary">
-                From
-              </ThemedText>
-              <ThemedText style={styles.rangeValue}>
-                {bounds.from ? formatRangeDate(bounds.from) : "All time"}
-              </ThemedText>
-            </View>
-            <View
-              style={[styles.rangeDivider, { backgroundColor: theme.border }]}
-            />
-            <View style={styles.rangeCell}>
-              <ThemedText type="small" themeColor="textSecondary">
-                To
-              </ThemedText>
-              <ThemedText style={styles.rangeValue}>
-                {bounds.to ? formatRangeDate(bounds.to) : "All time"}
-              </ThemedText>
-            </View>
-          </View>
-        </Card>
-
-        <DurationPicker value={duration} onChange={setDuration} />
+        <DateRangePicker value={range} onChange={setRange} />
 
         <Segment
           options={[
@@ -148,9 +105,9 @@ export default function HistoryReportScreen() {
         />
 
         {view === "daily" ? (
-          <ReportDaily from={bounds.from} to={bounds.to} />
+          <ReportDaily from={range.from} to={range.to} />
         ) : (
-          <ReportHistory from={bounds.from} to={bounds.to} />
+          <ReportHistory from={range.from} to={range.to} />
         )}
       </View>
     </Screen>
@@ -234,14 +191,14 @@ function ReportDaily({ from, to }: { from?: string; to?: string }) {
           themeColor="textSecondary"
           style={styles.dayHeaderCell}
         >
-          Daily Balance
+          Daily balance
         </ThemedText>
         <ThemedText
           type="small"
           themeColor="textSecondary"
           style={styles.dayHeaderCell}
         >
-          Cash in Hand
+          Cash in hand
         </ThemedText>
         <View style={styles.dayHeaderChevron} />
       </View>
@@ -300,7 +257,7 @@ function ReportDaily({ from, to }: { from?: string; to?: string }) {
             <EmptyState
               type="entries"
               title="No entries in this period"
-              message="Try a different duration."
+              message="Try a different date range."
             />
           }
           showsVerticalScrollIndicator={false}
@@ -311,19 +268,17 @@ function ReportDaily({ from, to }: { from?: string; to?: string }) {
         title={exporting ? "Generating…" : "Download"}
         icon={Download}
         onPress={handleExport}
-        height={56}
+        height={52}
         disabled={exporting}
-        style={{ ...styles.download, backgroundColor: theme.info }}
+        style={{ ...styles.download, backgroundColor: theme.primary }}
       />
     </View>
   );
 }
 
-type LedgerRowWithBalance = LedgerRow & { runningBalance: number };
-
 function ReportHistory({ from, to }: { from?: string; to?: string }) {
   const theme = useTheme();
-  const [rows, setRows] = useState<LedgerRowWithBalance[]>([]);
+  const [historyGroups, setHistoryGroups] = useState<LedgerDayGroup[]>([]);
   const [openingBalance, setOpeningBalance] = useState(0);
   const [totalIncome, setTotalIncome] = useState(0);
   const [totalExpense, setTotalExpense] = useState(0);
@@ -339,28 +294,12 @@ function ReportHistory({ from, to }: { from?: string; to?: string }) {
         from ? getOpeningBalanceBefore(from) : Promise.resolve(0),
       ]).then(([data, open]) => {
         if (!mounted) return;
-        setOpeningBalance(open);
-        let running = open;
-        let income = 0;
-        let expense = 0;
-        const rowsWithBalance: LedgerRowWithBalance[] = [];
-        for (const e of [...data].reverse()) {
-          let runningAfter = running;
-          if (e.kind === "income") {
-            runningAfter += e.amount;
-            income += e.amount;
-          } else if (e.kind === "expense") {
-            runningAfter -= e.amount;
-            expense += e.amount;
-          }
-          const row: LedgerRowWithBalance = { ...e, runningBalance: runningAfter };
-          running = runningAfter;
-          rowsWithBalance.push(row);
-        }
-        setRows(rowsWithBalance);
-        setTotalIncome(income);
-        setTotalExpense(expense);
-        setClosingBalance(running);
+        const computed = computeHistoryReport(data, open);
+        setOpeningBalance(computed.openingBalance);
+        setTotalIncome(computed.totalIncome);
+        setTotalExpense(computed.totalExpense);
+        setClosingBalance(computed.closingBalance);
+        setHistoryGroups(computed.groups);
         setLoading(false);
       });
       return () => {
@@ -368,22 +307,6 @@ function ReportHistory({ from, to }: { from?: string; to?: string }) {
       };
     }, [from, to]),
   );
-
-  const historyGroups = useMemo<LedgerDayGroup[]>(() => {
-    const byDate = new Map<string, LedgerDayGroup>();
-    for (const row of rows) {
-      let group = byDate.get(row.date);
-      if (!group) {
-        group = { date: row.date, out: 0, in: 0, data: [] };
-        byDate.set(row.date, group);
-      }
-      group.data.push(row);
-      const { give, receive } = ledgerOutIn(row);
-      if (give) group.out += give;
-      if (receive) group.in += receive;
-    }
-    return Array.from(byDate.values());
-  }, [rows]);
 
   const openHistoryEntry = useCallback((row: LedgerRow) => {
     const route = editRouteForLedgerRow(row);
@@ -394,33 +317,35 @@ function ReportHistory({ from, to }: { from?: string; to?: string }) {
 
   return (
     <View style={styles.historyWrap}>
-      {/* Summary header: Opening Balance | Total Income | Total Expense | Closing Balance */}
+      {/* Summary header: 2x2 ledger grid for crisp mobile scanning */}
       <Card style={styles.summaryCard} pad={false}>
-        <View style={styles.summaryRow}>
+        <View style={[styles.summaryRow, { borderBottomColor: theme.border, borderBottomWidth: StyleSheet.hairlineWidth }]}>
           <View style={styles.summaryCell}>
             <ThemedText type="small" themeColor="textSecondary">
-              Opening Balance
+              Opening balance
             </ThemedText>
             <ThemedText style={styles.summaryValue}>{formatINR(openingBalance)}</ThemedText>
           </View>
-          <View style={[styles.summaryCell, styles.summaryDivider]}>
-            <ThemedText type="small" themeColor="textSecondary">Total Income</ThemedText>
+          <View style={[styles.summaryCell, { borderLeftColor: theme.border, borderLeftWidth: StyleSheet.hairlineWidth }]}>
+            <ThemedText type="small" themeColor="textSecondary">
+              Closing balance
+            </ThemedText>
+            <ThemedText style={[styles.summaryValue, styles.summaryTotal]}>
+              {formatINR(closingBalance)}
+            </ThemedText>
+          </View>
+        </View>
+        <View style={styles.summaryRow}>
+          <View style={styles.summaryCell}>
+            <ThemedText type="small" themeColor="textSecondary">Total income</ThemedText>
             <ThemedText style={[styles.summaryValue, { color: theme.income }]}>
               {formatINR(totalIncome)}
             </ThemedText>
           </View>
-          <View style={[styles.summaryCell, styles.summaryDivider]}>
-            <ThemedText type="small" themeColor="textSecondary">Total Expense</ThemedText>
+          <View style={[styles.summaryCell, { borderLeftColor: theme.border, borderLeftWidth: StyleSheet.hairlineWidth }]}>
+            <ThemedText type="small" themeColor="textSecondary">Total expense</ThemedText>
             <ThemedText style={[styles.summaryValue, { color: theme.expense }]}>
               {formatINR(totalExpense)}
-            </ThemedText>
-          </View>
-          <View style={styles.summaryCell}>
-            <ThemedText type="smallBold" themeColor="textSecondary">
-              Closing Balance
-            </ThemedText>
-            <ThemedText style={[styles.summaryValue, styles.summaryTotal]}>
-              {formatINR(closingBalance)}
             </ThemedText>
           </View>
         </View>
@@ -494,7 +419,7 @@ function ReportHistory({ from, to }: { from?: string; to?: string }) {
             <EmptyState
               type="entries"
               title="No entries found"
-              message="No transactions match this duration."
+              message="No transactions match this date range."
             />
           )
         }
@@ -549,12 +474,12 @@ function CashDayHeader({
       </View>
       <View style={styles.dayHeaderTotals}>
         {out > 0 ? (
-          <ThemedText type="smallBold" style={{ color: theme.expense }}>
+          <ThemedText type="smallBold" style={[styles.dayHeaderTotalText, { color: theme.expense }]}>
             {formatINR(out)}
           </ThemedText>
         ) : null}
         {inTotal > 0 ? (
-          <ThemedText type="smallBold" style={{ color: theme.income }}>
+          <ThemedText type="smallBold" style={[styles.dayHeaderTotalText, { color: theme.income }]}>
             {formatINR(inTotal)}
           </ThemedText>
         ) : null}
@@ -574,29 +499,6 @@ const styles = StyleSheet.create({
   },
   dailyRoot: {
     flex: 1,
-  },
-  rangeCard: {
-    overflow: "hidden",
-  },
-  rangeRow: {
-    flexDirection: "row",
-    alignItems: "stretch",
-  },
-  rangeCell: {
-    flex: 1,
-    alignItems: "center",
-    gap: Spacing.half,
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.two,
-  },
-  rangeDivider: {
-    width: StyleSheet.hairlineWidth,
-    alignSelf: "stretch",
-    marginVertical: Spacing.two,
-  },
-  rangeValue: {
-    fontFamily: InterFonts.semibold,
-    fontSize: 15,
   },
   loading: {
     flex: 1,
@@ -619,53 +521,48 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     borderRadius: Radius.card,
     borderWidth: 1,
-    shadowColor: "#000",
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
   },
   pressed: {
     opacity: 0.7,
   },
   dayTitle: {
-    fontFamily: InterFonts.bold,
-    fontSize: 16,
-    minWidth: 64,
+    fontFamily: InterFonts.semibold,
+    fontSize: 15,
+    minWidth: 72,
+    fontVariant: ["tabular-nums"],
   },
   dayCenter: {
     flex: 1,
-    alignItems: "center",
+    alignItems: "flex-end",
     gap: Spacing.half,
   },
   dayRight: {
     flex: 1,
-    alignItems: "center",
+    alignItems: "flex-end",
     gap: Spacing.half,
   },
   dayAmount: {
     fontFamily: InterFonts.semibold,
     fontSize: 15,
+    fontVariant: ["tabular-nums"],
   },
   dayHeader: {
     flexDirection: "row",
     alignItems: "center",
     gap: Spacing.two,
     paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.half,
+    paddingVertical: Spacing.one,
   },
   dayHeaderDate: {
-    minWidth: 64,
+    minWidth: 72,
     fontSize: 12,
-    textTransform: "uppercase",
-    fontFamily: InterFonts.semibold,
+    fontFamily: InterFonts.medium,
   },
   dayHeaderCell: {
     flex: 1,
-    textAlign: "center",
+    textAlign: "right",
     fontSize: 12,
-    textTransform: "uppercase",
-    fontFamily: InterFonts.semibold,
+    fontFamily: InterFonts.medium,
   },
   dayHeaderChevron: {
     width: 20,
@@ -709,35 +606,31 @@ const styles = StyleSheet.create({
   },
   summaryRow: {
     flexDirection: 'row',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
   },
   summaryCell: {
     flex: 1,
-    alignItems: 'center',
-  },
-  summaryDivider: {
-    width: StyleSheet.hairlineWidth,
-    alignSelf: 'stretch',
-    marginVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: 12,
+    gap: 2,
   },
   summaryValue: {
     fontFamily: InterFonts.semibold,
     fontSize: 15,
+    fontVariant: ['tabular-nums'],
   },
   summaryTotal: {
-    fontFamily: InterFonts.bold,
+    fontFamily: InterFonts.semibold,
     fontSize: 16,
+    fontVariant: ['tabular-nums'],
   },
   openingRowWrap: {
-    paddingHorizontal: Spacing.three,
-    paddingBottom: Spacing.two,
+    paddingBottom: Spacing.one,
   },
   dayGroupHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: Spacing.three,
+    paddingHorizontal: Spacing.two,
     paddingVertical: Spacing.one,
     gap: Spacing.two,
   },
@@ -749,6 +642,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: Spacing.two,
+  },
+  dayHeaderTotalText: {
+    fontVariant: ["tabular-nums"],
   },
   sectionSeparator: {
     height: Spacing.two,

@@ -24,7 +24,7 @@ import { PartyDayEntryCard } from "@/components/party-day-entry-card";
 import { Screen } from "@/components/screen";
 import { ScreenHeader } from "@/components/screen-header";
 import { ThemedText } from "@/components/themed-text";
-import { Spacing } from "@/constants/theme";
+import { InterFonts, Radius, Spacing } from "@/constants/theme";
 import { editRouteForCashEntry } from "@/db/cash-book-repo";
 import { useCashBook } from "@/hooks/use-cash-book";
 import { useTheme } from "@/hooks/use-theme";
@@ -183,7 +183,7 @@ export default function CashBookScreen() {
         <View style={[styles.divider, { backgroundColor: theme.border }]} />
         <View style={styles.closingRow}>
           <ThemedText type="smallBold">Expected cash in hand</ThemedText>
-          <ThemedText style={[styles.closingValue, { color: theme.primary }]}>
+          <ThemedText tabular style={[styles.closingValue, { color: theme.primary }]}>
             {formatINR(book?.closing ?? 0)}
           </ThemedText>
         </View>
@@ -330,7 +330,7 @@ function SummaryRow({
       <ThemedText type="default" themeColor="textSecondary">
         {label}
       </ThemedText>
-      <ThemedText style={[styles.summaryValue, { color: color ?? theme.text }]}>
+      <ThemedText tabular style={[styles.summaryValue, { color: color ?? theme.text }]}>
         {prefix}
         {formatINR(value)}
       </ThemedText>
@@ -346,9 +346,9 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   dateButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 44,
+    height: 44,
+    borderRadius: Radius.input,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -358,7 +358,8 @@ const styles = StyleSheet.create({
     gap: Spacing.half,
   },
   dateLabel: {
-    fontSize: 18,
+    fontSize: 17,
+    fontVariant: ["tabular-nums"],
   },
   summaryCard: {
     gap: Spacing.two,
@@ -369,7 +370,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   summaryValue: {
-    fontFamily: "Inter_600SemiBold",
+    fontFamily: InterFonts.semibold,
     fontSize: 16,
   },
   divider: {
@@ -381,7 +382,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   closingValue: {
-    fontFamily: "Inter_700Bold",
+    fontFamily: InterFonts.semibold,
     fontSize: 24,
   },
   reconcileCard: {
@@ -399,7 +400,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: Spacing.two,
-    borderRadius: 12,
+    borderRadius: Radius.input,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
   },
@@ -419,11 +420,9 @@ const styles = StyleSheet.create({
   },
   ledgerSection: {
     marginTop: Spacing.two,
-    paddingHorizontal: Spacing.three,
     gap: Spacing.two,
   },
   ledgerHeader: {
-    color: "rgb(14,15,14)",
     marginBottom: Spacing.half,
   },
   emptyLedger: {

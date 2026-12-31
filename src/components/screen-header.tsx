@@ -44,8 +44,8 @@ export function ScreenHeader({
         accessibilityRole="button"
         accessibilityLabel={backLabel}
         hitSlop={8}
-        style={styles.back}>
-        <ChevronLeft size={28} color={theme.text} />
+        style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
+        <ChevronLeft size={24} color={theme.text} strokeWidth={2} />
       </Pressable>
       {leading}
       <View style={styles.titleWrap}>
@@ -70,9 +70,14 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   back: {
-    paddingVertical: Spacing.one,
-    paddingRight: Spacing.two,
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginLeft: -Spacing.two,
+  },
+  pressed: {
+    opacity: 0.7,
   },
   titleWrap: {
     flex: 1,

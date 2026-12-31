@@ -194,7 +194,7 @@ export function TransactionForm({ type, editingId, defaultDate }: TransactionFor
   };
 
   if (loading) {
-    return <ActivityIndicator style={styles.loading} color={theme.textSecondary} />;
+    return <ActivityIndicator style={styles.loading} color={theme.primary} />;
   }
 
   return (
@@ -203,7 +203,7 @@ export function TransactionForm({ type, editingId, defaultDate }: TransactionFor
         title={title}
         leading={
           <View style={[styles.headerIcon, { backgroundColor: isIncome ? theme.incomeSoft : theme.expenseSoft }]}>
-            <Icon size={28} color={accent} />
+            <Icon size={22} color={accent} strokeWidth={2} />
           </View>
         }
       />
@@ -296,9 +296,9 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   headerIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: Radius.button,
+    width: 44,
+    height: 44,
+    borderRadius: Radius.input,
     alignItems: 'center',
     justifyContent: 'center',
   },

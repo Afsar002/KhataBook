@@ -1,16 +1,23 @@
 /** Key/value app settings stored in SQLite. */
+import { getCachedSetting, invalidateSetting, setCachedSetting } from '@/db/cache';
 import { getDatabase, nowIso } from '@/db/database';
 import { enqueueChange } from '@/db/sync/queue';
 import { getCurrentUserId } from '@/services/supabase/auth';
 import { uuid } from '@/utils/uuid';
 
 export async function getSetting(key: string): Promise<string | null> {
+  const cached = getCachedSetting(key);
+  if (cached !== undefined) {
+    return cached;
+  }
   const db = getDatabase();
   const row = await db.getFirstAsync<{ value: string }>(
     'SELECT value FROM settings WHERE key = ?',
     key
   );
-  return row?.value ?? null;
+  const value = row?.value ?? null;
+  setCachedSetting(key, value);
+  return value;
 }
 
 export async function setSetting(key: string, value: string): Promise<void> {
@@ -44,4 +51,6 @@ export async function setSetting(key: string, value: string): Promise<void> {
       await enqueueChange(db, 'settings', recordUuid, 'insert', { value });
     }
   });
+  invalidateSetting(key);
+  setCachedSetting(key, value);
 }

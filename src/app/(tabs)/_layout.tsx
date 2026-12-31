@@ -1,9 +1,10 @@
 import { Slot, Tabs } from 'expo-router';
 import { BarChart3, BookOpen, Home, NotebookPen, Settings } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Sidebar, type SidebarItem } from '@/components/sidebar';
-import { InterFonts } from '@/constants/theme';
+import { InterFonts, Spacing } from '@/constants/theme';
 import { useResponsiveLayout } from '@/hooks/use-responsive';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -26,6 +27,7 @@ const TAB_META: SidebarItem[] = [
 export default function TabsLayout() {
   const theme = useTheme();
   const { isWide } = useResponsiveLayout();
+  const insets = useSafeAreaInsets();
 
   // Wide windows (tablet landscape / desktop) swap the bottom tab bar for a
   // left navigation rail; the active tab renders into the Slot beside it.
@@ -46,9 +48,19 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: theme.primary,
-        tabBarInactiveTintColor: theme.textSecondary,
-        tabBarStyle: { backgroundColor: theme.card, borderTopColor: theme.border },
-        tabBarLabelStyle: { fontSize: 12, fontFamily: InterFonts.medium },
+        tabBarInactiveTintColor: theme.textMuted,
+        tabBarStyle: {
+          backgroundColor: theme.card,
+          borderTopColor: theme.border,
+          borderTopWidth: 1,
+          height: 60 + insets.bottom,
+          paddingTop: Spacing.one,
+          paddingBottom: Math.max(insets.bottom, Spacing.two),
+        },
+        tabBarLabelStyle: {
+          fontSize: 12,
+          fontFamily: InterFonts.medium,
+        },
       }}>
       {TAB_META.map(({ name, title, Icon }) => (
         <Tabs.Screen
@@ -56,7 +68,7 @@ export default function TabsLayout() {
           name={name}
           options={{
             title,
-            tabBarIcon: ({ color, size }) => <Icon size={size} color={color} />,
+            tabBarIcon: ({ color, size }) => <Icon size={22} color={color} strokeWidth={2} />,
           }}
         />
       ))}

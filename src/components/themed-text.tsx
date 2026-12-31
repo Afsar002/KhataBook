@@ -6,9 +6,17 @@ import { useTheme } from '@/hooks/use-theme';
 export type ThemedTextProps = TextProps & {
   type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'code';
   themeColor?: ThemeColor;
+  /** Enables tabular numerals (`tabular-nums`) for aligned numbers, dates, and counts. */
+  tabular?: boolean;
 };
 
-export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
+export function ThemedText({
+  style,
+  type = 'default',
+  themeColor,
+  tabular = false,
+  ...rest
+}: ThemedTextProps) {
   const theme = useTheme();
 
   return (
@@ -21,8 +29,9 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
         type === 'smallBold' && styles.smallBold,
         type === 'subtitle' && styles.subtitle,
         type === 'link' && styles.link,
-        type === 'linkPrimary' && styles.linkPrimary,
+        type === 'linkPrimary' && [styles.linkPrimary, { color: theme.primary }],
         type === 'code' && styles.code,
+        tabular && styles.tabular,
         style,
       ]}
       {...rest}
@@ -32,44 +41,46 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
 
 const styles = StyleSheet.create({
   small: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
     fontFamily: InterFonts.medium,
   },
   smallBold: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontFamily: InterFonts.bold,
+    fontSize: 13,
+    lineHeight: 18,
+    fontFamily: InterFonts.semibold,
   },
   default: {
-    fontSize: 16,
-    lineHeight: 24,
-    fontFamily: InterFonts.medium,
+    fontSize: 15,
+    lineHeight: 22,
+    fontFamily: InterFonts.regular,
   },
   title: {
-    fontSize: 40,
+    fontSize: 32,
     fontFamily: InterFonts.semibold,
-    lineHeight: 44,
+    lineHeight: 38,
   },
   subtitle: {
-    fontSize: 28,
-    lineHeight: 40,
+    fontSize: 24,
+    lineHeight: 32,
     fontFamily: InterFonts.semibold,
   },
   link: {
-    lineHeight: 30,
+    lineHeight: 24,
     fontSize: 14,
     fontFamily: InterFonts.medium,
   },
   linkPrimary: {
-    lineHeight: 30,
+    lineHeight: 24,
     fontSize: 14,
     fontFamily: InterFonts.medium,
-    color: '#16A34A',
   },
   code: {
     fontFamily: Fonts.mono,
-    fontWeight: Platform.select({ android: 700 }) ?? 500,
+    fontWeight: Platform.select({ android: 600 }) ?? 500,
     fontSize: 12,
+  },
+  tabular: {
+    fontVariant: ['tabular-nums'],
   },
 });

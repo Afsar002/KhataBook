@@ -58,7 +58,7 @@ export function Chip({ label, selected, onPress, icon, style, disabled = false }
           styles.label,
           {
             color: selected
-              ? '#FFFFFF'
+              ? theme.onPrimary
               : disabled
                 ? theme.textSecondary
                 : theme.text,

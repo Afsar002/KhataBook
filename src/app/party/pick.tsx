@@ -10,7 +10,7 @@ import { LargeButton } from '@/components/large-button';
 import { Screen } from '@/components/screen';
 import { ScreenHeader } from '@/components/screen-header';
 import { ThemedText } from '@/components/themed-text';
-import { InterFonts, Spacing } from '@/constants/theme';
+import { InterFonts, Radius, Spacing } from '@/constants/theme';
 import { useParties } from '@/hooks/use-parties';
 import { useTheme } from '@/hooks/use-theme';
 import { formatINR } from '@/utils/format';
@@ -68,7 +68,7 @@ export default function PartyPickScreen() {
               <ThemedText style={styles.rowName} numberOfLines={1}>
                 {party.name}
               </ThemedText>
-              <ThemedText type="smallBold" themeColor="textSecondary">
+              <ThemedText tabular type="smallBold" themeColor="textSecondary">
                 {formatINR(party.balance)}
               </ThemedText>
             </Pressable>
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   titleIcon: {
     width: 40,
     height: 40,
-    borderRadius: 12,
+    borderRadius: Radius.input,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -99,20 +99,21 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
+    minHeight: 56,
   },
   pressed: {
-    opacity: 0.6,
+    opacity: 0.7,
   },
   rowIcon: {
     width: 40,
     height: 40,
-    borderRadius: 12,
+    borderRadius: Radius.input,
     alignItems: 'center',
     justifyContent: 'center',
   },
   rowName: {
     flex: 1,
     fontFamily: InterFonts.semibold,
-    fontSize: 17,
+    fontSize: 16,
   },
 });

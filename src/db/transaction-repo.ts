@@ -586,12 +586,17 @@ export interface DayLedgerSummary {
  */
 export async function listDaySummaries(from?: string, to?: string): Promise<DayLedgerSummary[]> {
   const db = getDatabase();
+  const parts: string[] = [];
   const params: string[] = [];
-  let bounds = '';
-  if (from && to) {
-    bounds = 'WHERE date >= ? AND date <= ?';
-    params.push(from, to);
+  if (from) {
+    parts.push('date >= ?');
+    params.push(from);
   }
+  if (to) {
+    parts.push('date <= ?');
+    params.push(to);
+  }
+  const bounds = parts.length > 0 ? `WHERE ${parts.join(' AND ')}` : '';
   return db.getAllAsync<DayLedgerSummary>(
     `
     WITH day_net AS (

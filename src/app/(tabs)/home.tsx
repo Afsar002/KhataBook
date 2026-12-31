@@ -1,9 +1,9 @@
 import { router, useFocusEffect } from "expo-router";
 import {
     Banknote,
-    ChevronRight,
     Landmark,
     Search,
+    Store,
 } from "lucide-react-native";
 import { useCallback } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -16,7 +16,7 @@ import { EmptyState } from "@/components/empty-state";
 import { Fab } from "@/components/fab";
 import { Screen } from "@/components/screen";
 import { ThemedText } from "@/components/themed-text";
-import { Spacing } from "@/constants/theme";
+import { InterFonts, Radius, Spacing } from "@/constants/theme";
 import { useProfile } from "@/context/profile-context";
 import { editRouteForLedgerRow } from "@/db/transaction-repo";
 import { useAccounts } from "@/hooks/use-accounts";
@@ -69,12 +69,10 @@ export default function DashboardScreen() {
             <View
               style={[
                 styles.headerAvatar,
-                { backgroundColor: theme.incomeSoft },
+                { backgroundColor: theme.primarySoft, borderColor: theme.border },
               ]}
             >
-              <ThemedText style={styles.headerAvatarEmoji}>
-                {profile.avatar || "🏪"}
-              </ThemedText>
+              <Store size={22} color={theme.primary} strokeWidth={2} />
             </View>
             <View style={styles.headerText}>
               <ThemedText type="subtitle" numberOfLines={1}>
@@ -93,13 +91,14 @@ export default function DashboardScreen() {
             onPress={() => router.push("/search")}
             accessibilityRole="button"
             accessibilityLabel="Search"
-            hitSlop={8}
-            style={[
+            hitSlop={4}
+            style={({ pressed }) => [
               styles.searchButton,
-              { backgroundColor: theme.backgroundElement },
+              { backgroundColor: theme.card, borderColor: theme.border },
+              pressed && styles.pressed,
             ]}
           >
-            <Search size={22} color={theme.text} />
+            <Search size={20} color={theme.text} strokeWidth={2} />
           </Pressable>
         </View>
 
@@ -108,7 +107,7 @@ export default function DashboardScreen() {
             Total Balance
           </ThemedText>
           <FitText
-            fontSize={36}
+            fontSize={34}
             style={[
               styles.totalAmount,
               { color: total < 0 ? theme.expense : theme.primary },
@@ -123,33 +122,17 @@ export default function DashboardScreen() {
             onPress={() => router.push("/cashbook")}
             accessibilityRole="button"
             accessibilityLabel="Open cash book"
-            style={styles.bankCard}
+            style={({ pressed }) => [styles.bankCard, pressed && styles.pressed]}
           >
             <BalanceCard label="Cash" amount={cash} icon={Banknote} />
-            <View
-              style={[
-                styles.bankChevron,
-                { backgroundColor: theme.backgroundElement },
-              ]}
-            >
-              <ChevronRight size={16} color={theme.textSecondary} />
-            </View>
           </Pressable>
           <Pressable
             onPress={() => router.push("/accounts")}
             accessibilityRole="button"
             accessibilityLabel="Open accounts"
-            style={styles.bankCard}
+            style={({ pressed }) => [styles.bankCard, pressed && styles.pressed]}
           >
             <BalanceCard label="Total Bank" amount={bank} icon={Landmark} />
-            <View
-              style={[
-                styles.bankChevron,
-                { backgroundColor: theme.backgroundElement },
-              ]}
-            >
-              <ChevronRight size={16} color={theme.textSecondary} />
-            </View>
           </Pressable>
         </View>
 
@@ -259,14 +242,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   headerAvatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 18,
+    width: 48,
+    height: 48,
+    borderRadius: Radius.input,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
-  },
-  headerAvatarEmoji: {
-    fontSize: 28,
   },
   headerText: {
     flex: 1,
@@ -274,16 +255,21 @@ const styles = StyleSheet.create({
   searchButton: {
     width: 44,
     height: 44,
-    borderRadius: 14,
+    borderRadius: Radius.input,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
+  },
+  pressed: {
+    opacity: 0.75,
   },
   totalCard: {
     gap: Spacing.one,
   },
   totalAmount: {
-    fontFamily: "Inter_700Bold",
-    fontSize: 36,
+    fontFamily: InterFonts.semibold,
+    fontSize: 34,
+    fontVariant: ["tabular-nums"],
   },
   row: {
     flexDirection: "row",
@@ -291,16 +277,6 @@ const styles = StyleSheet.create({
   },
   bankCard: {
     flex: 1,
-  },
-  bankChevron: {
-    position: "absolute",
-    right: Spacing.two,
-    top: Spacing.two,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
   },
   summaryItem: {
     flex: 1,
@@ -311,8 +287,9 @@ const styles = StyleSheet.create({
     paddingLeft: Spacing.three,
   },
   summaryAmount: {
-    fontFamily: "Inter_700Bold",
+    fontFamily: InterFonts.semibold,
     fontSize: 20,
+    fontVariant: ["tabular-nums"],
   },
   summaryInner: {
     flexDirection: "row",

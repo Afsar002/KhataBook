@@ -432,7 +432,7 @@ function DayHeaderRow({
   return (
     <View style={styles.dayHeader}>
       <View style={styles.dayHeaderDate}>
-        <ThemedText style={styles.dayHeaderTitle}>{formatISOToDisplay(date)}</ThemedText>
+        <ThemedText tabular style={styles.dayHeaderTitle}>{formatISOToDisplay(date)}</ThemedText>
       </View>
     </View>
   );
@@ -458,18 +458,13 @@ const styles = StyleSheet.create({
   headerButton: {
     width: 44,
     height: 44,
-    borderRadius: Radius.button,
+    borderRadius: Radius.input,
     alignItems: 'center',
     justifyContent: 'center',
   },
   summaryCard: {
     alignItems: 'center',
     gap: Spacing.two,
-    shadowColor: '#000',
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
   },
   name: {
     fontSize: 24,
@@ -485,8 +480,9 @@ const styles = StyleSheet.create({
     marginTop: Spacing.one,
   },
   balanceAmount: {
-    fontFamily: InterFonts.bold,
+    fontFamily: InterFonts.semibold,
     fontSize: 34,
+    fontVariant: ['tabular-nums'],
     textAlign: 'center',
   },
   tools: {

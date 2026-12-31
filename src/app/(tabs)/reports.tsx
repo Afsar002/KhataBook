@@ -241,7 +241,7 @@ export default function ReportsScreen() {
                         />
                         <ThemedText type="default" numberOfLines={1} ellipsizeMode="tail">{item.name}</ThemedText>
                       </View>
-                      <ThemedText type="smallBold" numberOfLines={1} ellipsizeMode="tail">
+                      <ThemedText tabular type="smallBold" numberOfLines={1} ellipsizeMode="tail">
                         {formatINR(item.total)}
                       </ThemedText>
                     </View>
@@ -311,8 +311,9 @@ const styles = StyleSheet.create({
     paddingLeft: Spacing.three,
   },
   summaryAmount: {
-    fontFamily: InterFonts.bold,
+    fontFamily: InterFonts.semibold,
     fontSize: 16,
+    fontVariant: ['tabular-nums'],
   },
   breakdownCard: {
     gap: Spacing.two,

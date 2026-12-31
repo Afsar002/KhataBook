@@ -9,6 +9,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { invalidateTableCache } from '@/db/cache';
 import { getDatabase } from '@/db/database';
 import { addConflictRecord } from '@/db/sync/conflict-repo';
 import { addSyncEvent } from '@/db/sync/history-repo';
@@ -222,18 +223,31 @@ export async function pullRemoteChanges(
         break;
       }
 
+      // Batch-fetch all local rows for this page in one IN (...) query so
+      // conflict detection and LWW checks don't issue N+1 SELECTs per row.
+      const remoteUuids = remoteRows.map((r) => String(r.id ?? '')).filter(Boolean);
+      const localByUuid = new Map<string, Record<string, unknown>>();
+      if (remoteUuids.length > 0) {
+        const placeholders = remoteUuids.map(() => '?').join(', ');
+        const localRows = await db.getAllAsync<Record<string, unknown>>(
+          `SELECT * FROM ${table} WHERE uuid IN (${placeholders})`,
+          ...remoteUuids
+        );
+        for (const row of localRows) {
+          if (row.uuid) {
+            localByUuid.set(String(row.uuid), row);
+          }
+        }
+      }
+
       let retryNeeded = false;
+      let tableMutated = false;
 
       for (const remote of remoteRows) {
         const remoteUpdatedAt = String(remote.updated_at ?? '');
         const remotePos: CursorPos = { updatedAt: remoteUpdatedAt, id: String(remote.id ?? '') };
 
-        // Fetch the full row so a conflict can snapshot the local version instead
-        // of silently discarding it.
-        const local = await db.getFirstAsync<Record<string, unknown> | null>(
-          `SELECT * FROM ${table} WHERE uuid = ?`,
-          String(remote.id)
-        );
+        const local = localByUuid.get(String(remote.id)) ?? null;
 
         const isTombstone = Boolean(remote.deleted_at);
         const localUpdatedAt = (local?.updated_at as string | null) ?? null;
@@ -262,6 +276,7 @@ export async function pullRemoteChanges(
               try {
                 await deleteLocalRow(db, spec, localKey as string | number);
                 result.deleted += 1;
+                tableMutated = true;
               } catch (error) {
                 const { code, message } = extractErrorDetails(error);
                 result.errors.push({ table, uuid: String(remote.id), operation: 'delete', code, message });
@@ -295,9 +310,11 @@ export async function pullRemoteChanges(
               }
               await updateLocalRow(db, spec, localRow);
               result.updated += 1;
+              tableMutated = true;
             } else {
               await insertLocalRow(db, spec, localRow);
               result.inserted += 1;
+              tableMutated = true;
             }
           } catch (error) {
             const { code, message } = extractErrorDetails(error);
@@ -311,6 +328,10 @@ export async function pullRemoteChanges(
         if (!appliedPos || comparePos(appliedPos, remotePos) < 0) {
           appliedPos = remotePos;
         }
+      }
+
+      if (tableMutated) {
+        invalidateTableCache(table);
       }
 
       // Persist the checkpoint: everything up to (and including) the last

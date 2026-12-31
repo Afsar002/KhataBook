@@ -156,7 +156,7 @@ export function TransferForm({ editingId }: TransferFormProps) {
   };
 
   if (loading) {
-    return <ActivityIndicator style={styles.loading} color={theme.textSecondary} />;
+    return <ActivityIndicator style={styles.loading} color={theme.primary} />;
   }
 
   if (accounts.length < 2) {
@@ -181,14 +181,14 @@ export function TransferForm({ editingId }: TransferFormProps) {
       <ScreenHeader title={editingId ? 'Edit Transfer' : 'Transfer'} />
 
       <Card>
-        <ThemedText type="small" themeColor="textSecondary" style={styles.fieldLabel}>
+        <ThemedText type="smallBold" themeColor="textSecondary" style={styles.fieldLabel}>
           From
         </ThemedText>
         <AccountPicker accounts={accounts} selectedId={fromId} onSelect={setFromId} />
       </Card>
 
       <Card>
-        <ThemedText type="small" themeColor="textSecondary" style={styles.fieldLabel}>
+        <ThemedText type="smallBold" themeColor="textSecondary" style={styles.fieldLabel}>
           To
         </ThemedText>
         <AccountPicker accounts={accounts} selectedId={toId} onSelect={setToId} />
@@ -201,14 +201,14 @@ export function TransferForm({ editingId }: TransferFormProps) {
       ) : null}
 
       <Card>
-        <ThemedText type="small" themeColor="textSecondary" style={styles.fieldLabel}>
+        <ThemedText type="smallBold" themeColor="textSecondary" style={styles.fieldLabel}>
           Amount
         </ThemedText>
         <AmountInput value={amount} onChangeText={setAmount} />
       </Card>
 
       {overdraft && sourceAccount ? (
-        <ThemedText type="smallBold" themeColor="expense">
+        <ThemedText tabular type="smallBold" themeColor="expense">
           You can&apos;t transfer more than the {sourceAccount.name} balance ({formatINR(available)}).
         </ThemedText>
       ) : null}

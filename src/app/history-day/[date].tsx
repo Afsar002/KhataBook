@@ -78,7 +78,8 @@ export default function HistoryDayScreen() {
               }
               accessibilityRole="button"
               accessibilityLabel="Help"
-              hitSlop={8}>
+              hitSlop={4}
+              style={styles.helpButton}>
               <CircleHelp size={22} color={theme.text} />
             </Pressable>
           }
@@ -117,6 +118,12 @@ const styles = StyleSheet.create({
   },
   loading: {
     flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  helpButton: {
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },

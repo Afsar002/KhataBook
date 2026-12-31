@@ -7,6 +7,7 @@
  * can only ever target the tables DailyKhata actually owns.
  */
 
+import { invalidateAllCaches } from '@/db/cache';
 import { getDatabase, nowIso } from '@/db/database';
 import { clearQueue, enqueueChange } from '@/db/sync/queue';
 import { uuid } from '@/utils/uuid';
@@ -430,6 +431,8 @@ export async function restoreBackup(file: BackupFile): Promise<RestoreResult> {
         }
       }
     });
+
+    invalidateAllCaches();
 
     const entries = (file.tables.transactions ?? []).length;
     const transfers = (file.tables.transfers ?? []).length;

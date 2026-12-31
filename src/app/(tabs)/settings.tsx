@@ -18,6 +18,7 @@ import {
   Repeat,
   Settings2,
   Smartphone,
+  Store,
   Tags,
   Trash2,
   Upload,
@@ -565,7 +566,7 @@ function CloudSyncCard() {
         </View>
         {deviceSaved ? (
           <ThemedText type="small" themeColor="primary" style={styles.savedLine}>
-            Saved ✓
+            Saved
           </ThemedText>
         ) : null}
 
@@ -758,13 +759,13 @@ function ProfileCard() {
       <Pressable onPress={handlePress} accessibilityRole="button" accessibilityLabel="Edit profile">
         <Card style={styles.profileCard}>
           <View style={styles.row}>
-            <View style={[styles.profileAvatar, { backgroundColor: theme.incomeSoft }]}>
-              <ThemedText style={styles.profileAvatarEmoji}>{profile.avatar || '🏪'}</ThemedText>
+            <View style={[styles.profileAvatar, { backgroundColor: theme.primarySoft, borderColor: theme.border }]}>
+              <Store size={24} color={theme.primary} strokeWidth={2} />
             </View>
             <View style={styles.rowLabel}>
               <ThemedText type="default">{profile.shopName || profile.name || 'DailyKhata'}</ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                {profile.name ? `Welcome, ${profile.name}` : 'Tap to edit profile'}
+                {profile.name || 'Tap to edit profile'}
               </ThemedText>
             </View>
             <ChevronRight size={22} color={theme.textSecondary} />
@@ -778,16 +779,19 @@ function ProfileCard() {
   return (
     <Card style={styles.profileCard}>
       <View style={styles.row}>
-        <View style={[styles.profileAvatar, { backgroundColor: theme.incomeSoft }]}>
-          <ThemedText style={styles.profileAvatarEmoji}>{avatar}</ThemedText>
+        <View style={[styles.profileAvatar, { backgroundColor: theme.primarySoft, borderColor: theme.border }]}>
+          <Store size={24} color={theme.primary} strokeWidth={2} />
         </View>
         <View style={styles.rowLabel}>
           <ThemedText type="default">{profile.shopName || profile.name || 'DailyKhata'}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            {profile.name ? `Welcome, ${profile.name}` : 'Your shop & name'}
+            {profile.name || 'Your shop & name'}
           </ThemedText>
         </View>
-        <Pressable onPress={() => { impact('light'); setExpanded(false); }} accessibilityLabel="Close editor">
+        <Pressable
+          onPress={() => { impact('light'); setExpanded(false); }}
+          accessibilityLabel="Close editor"
+          style={styles.closeProfileBtn}>
           <ChevronDown size={22} color={theme.textSecondary} />
         </Pressable>
       </View>
@@ -847,7 +851,7 @@ function ProfileCard() {
       />
       {saved ? (
         <ThemedText type="small" themeColor="primary" style={styles.savedLine}>
-          Profile saved ✓
+          Profile saved
         </ThemedText>
       ) : null}
     </Card>
@@ -1530,14 +1534,18 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   profileAvatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 18,
+    width: 48,
+    height: 48,
+    borderRadius: Radius.input,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  profileAvatarEmoji: {
-    fontSize: 30,
+  closeProfileBtn: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   emojiRow: {
     flexDirection: 'row',
@@ -1583,6 +1591,8 @@ const styles = StyleSheet.create({
     marginTop: Spacing.one,
   },
   inlineSaveButton: {
+    minHeight: 44,
+    justifyContent: 'center',
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.one,
   },
@@ -1594,6 +1604,8 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
   },
   advancedButton: {
+    minHeight: 44,
+    justifyContent: 'center',
     paddingVertical: Spacing.one,
   },
   signOutButton: {

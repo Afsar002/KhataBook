@@ -113,17 +113,7 @@ export function DayEntryCard({
 }
 
 const styles = StyleSheet.create({
-  // A soft shadow lifts each entry card off the background — the hairline
-  // border alone reads too faint against `theme.background`. No overflow:hidden
-  // (it would clip the iOS shadow); the cells paint no background so nothing
-  // pokes past the rounded corners.
-  card: {
-    shadowColor: '#000',
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
-  },
+  card: {},
   pressable: {
     flex: 1,
   },
@@ -163,6 +153,7 @@ const styles = StyleSheet.create({
   },
   time: {
     fontFamily: InterFonts.semibold,
+    fontVariant: ['tabular-nums'],
   },
   timeWrap: {
     flexDirection: 'row',
@@ -170,7 +161,7 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
   },
   pill: {
-    borderRadius: Radius.chip,
+    borderRadius: Radius.sm,
     paddingHorizontal: Spacing.two,
     paddingVertical: Spacing.half,
   },
@@ -181,7 +172,7 @@ const styles = StyleSheet.create({
     maxWidth: 140,
   },
   balancePill: {
-    borderRadius: 8,
+    borderRadius: Radius.sm,
     paddingHorizontal: Spacing.two,
     paddingVertical: Spacing.half,
     alignItems: 'flex-start',
@@ -189,10 +180,12 @@ const styles = StyleSheet.create({
   balanceText: {
     fontSize: 11,
     lineHeight: 14,
+    fontVariant: ['tabular-nums'],
   },
   amount: {
     fontFamily: InterFonts.semibold,
     fontSize: 15,
+    fontVariant: ['tabular-nums'],
   },
   withdrawAmount: {
     textAlign: 'center',

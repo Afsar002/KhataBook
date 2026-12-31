@@ -542,6 +542,41 @@ export async function listPartyTransactionsAsc(partyId: number): Promise<PartyTr
 }
 
 /**
+ * Batch-loads oldest-first khata entries for multiple parties in a single
+ * `IN (...)` query, avoiding N+1 queries when building combined statements.
+ */
+export async function listPartyTransactionsAscBatch(
+  partyIds: number[]
+): Promise<Map<number, PartyTransaction[]>> {
+  const byParty = new Map<number, PartyTransaction[]>();
+  if (partyIds.length === 0) {
+    return byParty;
+  }
+  const db = getDatabase();
+  const placeholders = partyIds.map(() => '?').join(', ');
+  const raw = await db.getAllAsync<PartyTransactionRaw>(
+    `
+    SELECT id, party_id AS partyId, direction, amount, note, date, time, created_at AS createdAt, kind,
+           attachments AS attachmentsRaw
+    FROM party_transactions
+    WHERE party_id IN (${placeholders})
+    ORDER BY party_id ASC, date ASC, id ASC
+    `,
+    ...partyIds
+  );
+  for (const row of raw) {
+    const mapped = toPartyTransactionRow(row);
+    let list = byParty.get(mapped.partyId);
+    if (!list) {
+      list = [];
+      byParty.set(mapped.partyId, list);
+    }
+    list.push(mapped);
+  }
+  return byParty;
+}
+
+/**
  * Headline khata figures.
  * Receivable = Σ positive customer balances (they owe you).
  * Payable    = Σ positive supplier balances (you owe them).

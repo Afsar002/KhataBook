@@ -6,6 +6,7 @@
 import { Component, ReactNode } from 'react';
 import { Alert, Button, StyleSheet, Text, View } from 'react-native';
 import Constants from 'expo-constants';
+import { AlertTriangle } from 'lucide-react-native';
 
 import { Spacing } from '@/constants/theme';
 
@@ -41,7 +42,9 @@ function ErrorFallback({ error, onReset, onReport }: ErrorFallbackProps) {
   return (
     <View style={styles.container}>
       <View style={styles.content}>
-        <Text style={styles.icon}>⚠️</Text>
+        <View style={styles.iconWrap}>
+          <AlertTriangle size={36} color="#DC2626" strokeWidth={2} />
+        </View>
         <Text style={styles.title}>Something went wrong</Text>
         <Text style={styles.message}>
           The app encountered an unexpected error. Your data is safe.
@@ -137,8 +140,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.three,
   },
-  icon: {
-    fontSize: 48,
+  iconWrap: {
+    width: 64,
+    height: 64,
+    borderRadius: 16,
+    backgroundColor: '#FDECEC',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   title: {
     textAlign: 'center',

@@ -42,7 +42,7 @@ export function Segment({ options, value, onChange }: SegmentProps) {
             ]}>
             <ThemedText
               type="smallBold"
-              style={[styles.label, { color: selected ? '#FFFFFF' : theme.textSecondary }]}>
+              style={[styles.label, { color: selected ? theme.onPrimary : theme.textSecondary }]}>
               {option.label}
             </ThemedText>
           </Pressable>
@@ -55,17 +55,18 @@ export function Segment({ options, value, onChange }: SegmentProps) {
 const styles = StyleSheet.create({
   track: {
     flexDirection: 'row',
-    borderRadius: Radius.chip,
+    borderRadius: Radius.input,
     borderWidth: 1,
     padding: Spacing.one,
     gap: Spacing.one,
   },
   segment: {
     flex: 1,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: Spacing.two,
-    borderRadius: Radius.chip - Spacing.one,
+    borderRadius: Radius.sm,
   },
   label: {
     fontFamily: InterFonts.semibold,

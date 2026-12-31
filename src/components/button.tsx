@@ -25,7 +25,7 @@ import * as React from 'react';
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Colors, MinTouchTarget, Radius, Spacing } from '@/constants/theme';
+import { Colors, MinTouchTarget, Radius, Spacing, type ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { impact } from '@/utils/haptics';
 
@@ -35,8 +35,15 @@ const CLICK_DEBOUNCE_MS = 300;
 export type ButtonVariant = 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
 export type ButtonSize = 'default' | 'sm' | 'lg' | 'icon';
 
-/** Shape of the resolved palette — identical keys in light and dark. */
-type ThemeColors = (typeof Colors)[keyof typeof Colors];
+/** Shape of the resolved palette — accepts any theme object matching `ThemeColor` keys. */
+type ThemeColors = Partial<Record<ThemeColor, string>> & {
+  text: string;
+  card: string;
+  border: string;
+  backgroundElement: string;
+  primary: string;
+  danger: string;
+};
 
 export interface ButtonProps {
   variant?: ButtonVariant;
@@ -55,20 +62,20 @@ export interface ButtonProps {
 function variantPalette(
   variant: ButtonVariant,
   theme: ThemeColors
-): { background: string; foreground: string; border?: string; shadow?: boolean } {
+): { background: string; foreground: string; border?: string } {
   switch (variant) {
     case 'destructive':
-      return { background: theme.danger, foreground: '#FFFFFF', shadow: true };
+      return { background: theme.danger, foreground: theme.onDanger ?? '#FFFFFF' };
     case 'outline':
-      return { background: theme.card, foreground: theme.text, border: theme.border, shadow: true };
+      return { background: theme.card, foreground: theme.text, border: theme.border };
     case 'secondary':
-      return { background: theme.backgroundElement, foreground: theme.text, shadow: true };
+      return { background: theme.backgroundElement, foreground: theme.text };
     case 'ghost':
       return { background: 'transparent', foreground: theme.text };
     case 'link':
       return { background: 'transparent', foreground: theme.primary };
     default:
-      return { background: theme.primary, foreground: '#FFFFFF', shadow: true };
+      return { background: theme.primary, foreground: theme.onPrimary ?? '#FFFFFF' };
   }
 }
 
@@ -125,15 +132,6 @@ export function buttonVariants(
     ...(palette.border ? { borderColor: palette.border, borderWidth: 1 } : null),
     ...(isLink ? LINK_BASE : sizeStyle(size)),
     ...(isLink ? null : { borderRadius: Radius.button }),
-    ...(palette.shadow
-      ? {
-          shadowColor: '#000',
-          shadowOpacity: 0.06,
-          shadowRadius: 8,
-          shadowOffset: { width: 0, height: 2 },
-          elevation: 2,
-        }
-      : null),
   };
 }
 

@@ -594,6 +594,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    minHeight: 48,
     padding: Spacing.two,
     borderRadius: Radius.input,
     borderWidth: 1,

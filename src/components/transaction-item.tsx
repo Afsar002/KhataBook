@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { CategoryIcon } from '@/components/category-icon';
 import { ThemedText } from '@/components/themed-text';
-import { InterFonts, Spacing } from '@/constants/theme';
+import { InterFonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { LedgerRow } from '@/types';
 import { formatINR, formatISOToDisplay, formatTimeOfDay } from '@/utils/format';
@@ -134,14 +134,15 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,
+    minHeight: 56,
   },
   pressed: {
-    opacity: 0.6,
+    opacity: 0.7,
   },
   icon: {
     width: 44,
     height: 44,
-    borderRadius: 14,
+    borderRadius: Radius.input,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -150,7 +151,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: InterFonts.semibold,
-    fontSize: 17,
+    fontSize: 16,
   },
   subtitle: {
     fontFamily: InterFonts.regular,
@@ -159,7 +160,8 @@ const styles = StyleSheet.create({
   },
   amount: {
     fontFamily: InterFonts.semibold,
-    fontSize: 18,
+    fontSize: 17,
+    fontVariant: ['tabular-nums'],
   },
   amountWrap: {
     alignItems: 'flex-end',
@@ -171,6 +173,7 @@ const styles = StyleSheet.create({
     fontFamily: InterFonts.regular,
     fontSize: 12,
     marginTop: 2,
+    fontVariant: ['tabular-nums'],
   },
   dateWrap: {
     flexDirection: 'row',

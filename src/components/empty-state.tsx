@@ -13,7 +13,7 @@ import {
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { InterFonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Semantic empty-state kinds — prefer these over passing a raw icon. */
@@ -57,7 +57,7 @@ export function EmptyState({ type, icon, title, message }: EmptyStateProps) {
     <View style={styles.wrap}>
       {Icon ? (
         <View style={[styles.iconWrap, { backgroundColor: theme.backgroundElement }]}>
-          <Icon size={32} color={theme.textSecondary} />
+          <Icon size={28} color={theme.textSecondary} strokeWidth={1.75} />
         </View>
       ) : null}
       <ThemedText type="default" style={styles.title}>
@@ -80,15 +80,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
   },
   iconWrap: {
-    width: 64,
-    height: 64,
-    borderRadius: 20,
+    width: 56,
+    height: 56,
+    borderRadius: Radius.card,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.two,
   },
   title: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: InterFonts.semibold,
     textAlign: 'center',
   },
   message: {

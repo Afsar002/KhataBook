@@ -25,7 +25,7 @@
 import { Delete } from 'lucide-react-native';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
-import { InterFonts, Spacing } from '@/constants/theme';
+import { InterFonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type CalculatorKeypadProps = {
@@ -85,7 +85,7 @@ export function CalculatorKeypad({ onKeyPress, disabled = false }: CalculatorKey
           ...baseStyles,
           ...conditionalStyles,
           (pressed || disabled) ? styles.keyPressed : null,
-          { backgroundColor: disabled ? theme.backgroundElement : theme.card },
+          { backgroundColor: disabled ? theme.backgroundElement : theme.card, borderColor: theme.border },
         ]}
         hitSlop={4}
       >
@@ -139,7 +139,7 @@ export function CalculatorKeypad({ onKeyPress, disabled = false }: CalculatorKey
               accessibilityLabel="Add"
               style={[
                 styles.tallPlus,
-                { backgroundColor: disabled ? theme.backgroundElement : theme.card },
+                { backgroundColor: disabled ? theme.backgroundElement : theme.card, borderColor: theme.border },
               ]}
               hitSlop={4}
             >
@@ -229,17 +229,10 @@ const styles = StyleSheet.create<{
   // Vertical inset is provided by the row's paddingVertical.
   key: {
     flex: 1,
-    // Increase border radius by 20%
-    borderRadius: Math.round(16 * 1.2),
+    borderRadius: Radius.card,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#E0E0E0',
-    shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 3,
     marginHorizontal: HALF_GAP,
   },
   keyZero: {
@@ -267,16 +260,10 @@ const styles = StyleSheet.create<{
   // visible width equals a regular key.
   tallPlus: {
     flex: 1,
-    borderRadius: Math.round(16 * 1.2),
+    borderRadius: Radius.card,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#E0E0E0',
-    shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 3,
     marginHorizontal: HALF_GAP,
     paddingVertical: HALF_GAP,
   },

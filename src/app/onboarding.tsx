@@ -196,9 +196,9 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.two,
   },
   skip: {
-    width: 40,
-    height: 40,
-    borderRadius: Radius.chip,
+    width: 44,
+    height: 44,
+    borderRadius: Radius.input,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -226,6 +226,7 @@ const styles = StyleSheet.create({
   },
   stepCount: {
     marginTop: Spacing.two,
+    fontVariant: ['tabular-nums'],
   },
   footer: {
     paddingHorizontal: Spacing.three,

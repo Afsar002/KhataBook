@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { Card } from '@/components/card';
 import { FitText } from '@/components/fit-text';
 import { ThemedText } from '@/components/themed-text';
-import { InterFonts, Spacing } from '@/constants/theme';
+import { InterFonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatINR } from '@/utils/format';
 
@@ -46,7 +46,7 @@ const styles = StyleSheet.create({
   icon: {
     width: 40,
     height: 40,
-    borderRadius: 12,
+    borderRadius: Radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.one,
@@ -57,7 +57,8 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   amount: {
-    fontFamily: InterFonts.bold,
+    fontFamily: InterFonts.semibold,
     fontSize: 22,
+    fontVariant: ['tabular-nums'],
   },
 });

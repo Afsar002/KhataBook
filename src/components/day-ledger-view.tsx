@@ -55,13 +55,13 @@ export function DayLedgerView({
 
   return (
     <View style={styles.root}>
-      <Card style={styles.summaryCard}>
+      <Card style={styles.summaryCard} pad={false}>
         <View style={styles.summaryTop}>
           <View style={styles.summaryCell}>
             <ThemedText type="small" themeColor="textSecondary">
               Cash in Hand
             </ThemedText>
-            <ThemedText style={[styles.summaryAmount, { color: theme.income }]}>
+            <ThemedText tabular style={[styles.summaryAmount, { color: theme.income }]}>
               {formatINR(cashInHand)}
             </ThemedText>
           </View>
@@ -78,9 +78,9 @@ export function DayLedgerView({
             ]}
           >
             <ThemedText type="smallBold" style={styles.reportRowText}>
-              VIEW DEPOSIT & WITHDRAW
+              View deposit &amp; withdraw report
             </ThemedText>
-            <ChevronRight size={18} color={theme.text} />
+            <ChevronRight size={18} color={theme.textSecondary} />
           </Pressable>
         ) : null}
       </Card>
@@ -89,8 +89,8 @@ export function DayLedgerView({
           the totals sit centered / right-aligned above their columns below. */}
       <View style={styles.headerRow}>
         <View style={styles.headerDate}>
-          <ThemedText style={styles.headerTitle}>{title}</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
+          <ThemedText tabular style={styles.headerTitle}>{title}</ThemedText>
+          <ThemedText tabular type="small" themeColor="textSecondary">
             {count} {count === 1 ? "Entry" : "Entries"}
           </ThemedText>
         </View>
@@ -98,7 +98,7 @@ export function DayLedgerView({
           <ThemedText type="small" themeColor="textSecondary">
             Withdraw
           </ThemedText>
-          <ThemedText type="smallBold" style={{ color: theme.expense }}>
+          <ThemedText tabular type="smallBold" style={{ color: theme.expense }}>
             {formatINR(withdraw)}
           </ThemedText>
         </View>
@@ -106,7 +106,7 @@ export function DayLedgerView({
           <ThemedText type="small" themeColor="textSecondary">
             Deposit
           </ThemedText>
-          <ThemedText type="smallBold" style={{ color: theme.income }}>
+          <ThemedText tabular type="smallBold" style={{ color: theme.income }}>
             {formatINR(deposit)}
           </ThemedText>
         </View>
@@ -166,14 +166,10 @@ export function DayLedgerView({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+    gap: Spacing.two,
   },
   summaryCard: {
     gap: 0,
-    shadowColor: "#000",
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
   },
   summaryTop: {
     flexDirection: "row",
@@ -193,7 +189,7 @@ const styles = StyleSheet.create({
   },
   summaryAmount: {
     fontFamily: InterFonts.semibold,
-    fontSize: 20,
+    fontSize: 24,
   },
   reportRow: {
     flexDirection: "row",
@@ -201,11 +197,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: Spacing.one,
     borderTopWidth: StyleSheet.hairlineWidth,
+    minHeight: 44,
     paddingVertical: Spacing.two,
   },
-  reportRowText: {
-    letterSpacing: 0.4,
-  },
+  reportRowText: {},
   pressed: {
     opacity: 0.7,
   },
@@ -219,8 +214,8 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
   },
   headerTitle: {
-    fontFamily: InterFonts.bold,
-    fontSize: 18,
+    fontFamily: InterFonts.semibold,
+    fontSize: 17,
   },
   headerTotalCol: {
     flex: 1,
