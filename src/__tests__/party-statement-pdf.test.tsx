@@ -76,4 +76,25 @@ describe('buildPartyStatementPdf', () => {
     });
     expect(pdfMagic(bytes)).toBe('%PDF-');
   });
+
+  it('accepts an explicit openingBalance when building a statement PDF', async () => {
+    const bytes = await buildPartyStatementPdf({
+      ...base,
+      openingBalance: 500,
+      ledger: [
+        {
+          id: 1,
+          partyId: 1,
+          direction: 'out',
+          amount: 500,
+          note: 'Opening Balance',
+          date: '2026-08-01',
+          time: '',
+          createdAt: '2026-08-01',
+          kind: 'opening',
+        },
+      ],
+    });
+    expect(pdfMagic(bytes)).toBe('%PDF-');
+  });
 });

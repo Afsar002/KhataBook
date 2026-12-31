@@ -50,6 +50,10 @@ export function CalculatorInput({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const [expression, setExpression] = useState(initialValue);
+
+  useEffect(() => {
+    setExpression(initialValue);
+  }, [initialValue]);
   const [showCursor, setShowCursor] = useState(true);
   const [isFocused, setIsFocused] = useState(false);
   const cursorTimerRef = useRef<NodeJS.Timeout | null>(null);

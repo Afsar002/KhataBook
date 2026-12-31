@@ -15,6 +15,7 @@ import type {
 } from '@/types';
 import { safeParseAttachments } from '@/utils/attachments';
 import { monthBounds, nowTime } from '@/utils/format';
+import { compareLedgerChronological } from '@/utils/report-ledger';
 import { likeParam, SEARCH_LIMIT } from '@/utils/search';
 import { uuid } from '@/utils/uuid';
 
@@ -573,16 +574,20 @@ export interface DayLedgerSummary {
   entryCount: number;
   income: number;
   expense: number;
+  /** Net of `kind = 'opening'` entries on this day (0 when none). */
+  opening?: number;
+  /** Cumulative balance across ALL accounts up to and including `date`. */
   cashInHand: number;
 }
 
 /**
  * Per-day ledger summary for a date range, newest first. `cashInHand` is the
- * running balance computed over ALL days (not just the range), so the first
- * row carries the true pre-range balance in. Omit `from`/`to` for all time.
- *
- * Cash in hand = net of all CASH accounts: income − expense + transfers IN − transfers OUT.
- * Transfers between cash accounts cancel out; transfers between cash ↔ bank change cash in hand.
+ * cumulative running balance across ALL accounts (cash + bank + wallet) over
+ * ALL days (not just the range), so the first row carries the true pre-range
+ * balance in. Internal transfers net to zero in the combined balance; transfer
+ * dates are still included so transfer-only days are not silently dropped.
+ * Opening-balance entries (`kind = 'opening'`) update `cashInHand` without
+ * inflating `income` or `expense`. Omit `from`/`to` for all time.
  */
 export async function listDaySummaries(from?: string, to?: string): Promise<DayLedgerSummary[]> {
   const db = getDatabase();
@@ -597,42 +602,41 @@ export async function listDaySummaries(from?: string, to?: string): Promise<DayL
     params.push(to);
   }
   const bounds = parts.length > 0 ? `WHERE ${parts.join(' AND ')}` : '';
-  return db.getAllAsync<DayLedgerSummary>(
+  const rows = await db.getAllAsync<DayLedgerSummary & { openingNet?: number }>(
     `
-    WITH day_net AS (
+    WITH all_dates AS (
+      SELECT date FROM transactions
+      UNION
+      SELECT date FROM transfers
+    ), day_net AS (
       SELECT date,
         COUNT(*) AS entryCount,
-        COALESCE(SUM(CASE WHEN type = 'income' THEN amount END), 0) AS income,
-        COALESCE(SUM(CASE WHEN type = 'expense' THEN amount END), 0) AS expense
+        COALESCE(SUM(CASE WHEN type = 'income' AND kind <> 'opening' THEN amount END), 0) AS income,
+        COALESCE(SUM(CASE WHEN type = 'expense' AND kind <> 'opening' THEN amount END), 0) AS expense,
+        COALESCE(SUM(CASE WHEN kind = 'opening' THEN (CASE WHEN type = 'income' THEN amount ELSE -amount END) END), 0) AS openingNet
       FROM transactions
       GROUP BY date
-    ), day_transfers AS (
-      SELECT date,
-        COALESCE(SUM(CASE WHEN fa.type = 'cash' AND ta.type <> 'cash' THEN tr.amount END), 0) AS cashOut,
-        COALESCE(SUM(CASE WHEN fa.type <> 'cash' AND ta.type = 'cash' THEN tr.amount END), 0) AS cashIn
-      FROM transfers tr
-      JOIN accounts fa ON fa.id = tr.from_account_id
-      JOIN accounts ta ON ta.id = tr.to_account_id
-      WHERE fa.type = 'cash' OR ta.type = 'cash'
-      GROUP BY date
     ), daily AS (
-      SELECT dn.date,
-             dn.entryCount,
-             dn.income,
-             dn.expense,
-             COALESCE(dt.cashIn, 0) - COALESCE(dt.cashOut, 0) AS netTransfers
-      FROM day_net dn
-      LEFT JOIN day_transfers dt ON dt.date = dn.date
+      SELECT d.date,
+             COALESCE(dn.entryCount, 0) AS entryCount,
+             COALESCE(dn.income, 0) AS income,
+             COALESCE(dn.expense, 0) AS expense,
+             COALESCE(dn.openingNet, 0) AS openingNet
+      FROM all_dates d
+      LEFT JOIN day_net dn ON dn.date = d.date
     ), cumulative AS (
-      SELECT date, entryCount, income, expense,
-             SUM(income - expense + netTransfers) OVER (ORDER BY date) AS cashInHand
+      SELECT date, entryCount, income, expense, openingNet,
+             SUM(income - expense + openingNet) OVER (ORDER BY date) AS cashInHand
       FROM daily
     )
-    SELECT * FROM cumulative
+    SELECT date, entryCount, income, expense, openingNet, cashInHand FROM cumulative
     ${bounds}
     ORDER BY date DESC
     `,
     ...params
+  );
+  return rows.map(({ openingNet, ...rest }) =>
+    openingNet ? { ...rest, opening: openingNet } : rest
   );
 }
 
@@ -695,16 +699,20 @@ export async function withDayRunningBalance(
   }
   const dayNet = await getDaySummary(date);
   const inclusiveBalance = await getRunningBalance(date);
-  // Balance strictly before this day, then walk the day's rows chronologically.
-  let running = inclusiveBalance - (dayNet.income - dayNet.expense);
-  const chronological = [...entries].reverse();
+  // Balance strictly before this day, then walk the day's rows chronologically
+  // using integer paise to avoid floating-point drift.
+  let runningPaise =
+    Math.round(inclusiveBalance * 100) -
+    (Math.round(dayNet.income * 100) - Math.round(dayNet.expense * 100));
+  const chronological = [...entries].sort(compareLedgerChronological);
   for (const row of chronological) {
+    const amtPaise = Math.round(row.amount * 100);
     if (row.kind === 'income') {
-      running += row.amount;
+      runningPaise += amtPaise;
     } else if (row.kind === 'expense') {
-      running -= row.amount;
+      runningPaise -= amtPaise;
     }
-    row.runningBalance = running;
+    row.runningBalance = runningPaise / 100;
   }
   return entries;
 }
@@ -743,10 +751,15 @@ export function runningCashInHand(days: DayLedgerSummary[]): DayLedgerSummary[] 
     return days;
   }
   const asc = [...days].reverse();
-  let running = asc[0].cashInHand;
+  let runningPaise = Math.round(asc[0].cashInHand * 100);
+  asc[0] = { ...asc[0], cashInHand: runningPaise / 100 };
   for (let i = 1; i < asc.length; i++) {
-    running += asc[i].income - asc[i].expense;
-    asc[i] = { ...asc[i], cashInHand: running };
+    const deltaPaise =
+      Math.round(asc[i].income * 100) -
+      Math.round(asc[i].expense * 100) +
+      Math.round((asc[i].opening ?? 0) * 100);
+    runningPaise += deltaPaise;
+    asc[i] = { ...asc[i], cashInHand: runningPaise / 100 };
   }
   return asc.reverse();
 }

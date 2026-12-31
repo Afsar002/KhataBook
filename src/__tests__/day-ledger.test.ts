@@ -10,7 +10,6 @@
  */
 
 import type { SQLiteDatabase } from "expo-sqlite";
- //eslint-disable-next-line import/no-unresolved
 import { DatabaseSync } from "node:sqlite";
 
 import {
@@ -116,8 +115,9 @@ describe("listDaySummaries — real SQLite", () => {
       {
         date: "2026-08-03",
         entryCount: 1,
-        income: 200,
+        income: 0,
         expense: 0,
+        opening: 200,
         cashInHand: 550,
       },
       {
@@ -257,7 +257,7 @@ describe("listDaySummaries — real SQLite", () => {
     });
   });
 
-  it("latest-day cashInHand = all-transaction net + cash-involving transfer legs", async () => {
+  it("latest-day cashInHand uses ALL accounts combined (transfers net to 0, transfer-only days preserved)", async () => {
     const { getDatabase } = require("@/db/database");
     const db = new DatabaseSync(":memory:");
     db.exec(`
@@ -294,34 +294,23 @@ describe("listDaySummaries — real SQLite", () => {
     ins.run("income", 2000, 2, "Opening Balance", "2026-08-01", "opening");
     ins.run("expense", 100, 1, "", "2026-08-02", "normal");
     ins.run("income", 300, 1, "", "2026-08-03", "normal");
+    // Transfer on 2026-08-04 (a day with zero transactions).
     db.prepare(
       "INSERT INTO transfers (amount, from_account_id, to_account_id, date) VALUES (?, ?, ?, ?)",
-    ).run(500, 1, 2, "2026-08-02");
+    ).run(500, 1, 2, "2026-08-04");
     getDatabase.mockReturnValue(adapter(db));
 
-    const [latest] = await listDaySummaries();
-    // 3200 transaction net (3000 openings − 100 expense + 300 income) − 500
-    // cash→bank transfer (cash leaves the book). A cash↔cash transfer would
-    // cancel out; a cash↔bank move changes cash in hand.
-    expect(latest.cashInHand).toBe(2700);
-
-    // Independent re-derivation of the same definition (all transactions net
-    // plus the cash-involving transfer legs) must agree with the query.
-    const row = db
-      .prepare(
-        `SELECT
-           COALESCE((SELECT SUM(CASE WHEN t.type = 'income' THEN t.amount ELSE -t.amount END)
-                     FROM transactions t), 0)
-           + COALESCE((SELECT SUM(tr.amount) FROM transfers tr
-                       JOIN accounts ta ON ta.id = tr.to_account_id
-                       WHERE ta.type = 'cash'), 0)
-           - COALESCE((SELECT SUM(tr.amount) FROM transfers tr
-                       JOIN accounts fa ON fa.id = tr.from_account_id
-                       WHERE fa.type = 'cash'), 0)
-           AS cashInHand`,
-      )
-      .get() as { cashInHand: number };
-    expect(latest.cashInHand).toBe(row.cashInHand);
+    const rows = await listDaySummaries();
+    // 3200 combined balance (3000 openings − 100 expense + 300 income);
+    // Cash -> Bank transfer nets to 0 across all accounts, and 2026-08-04 is not dropped.
+    expect(rows[0]).toEqual({
+      date: "2026-08-04",
+      entryCount: 0,
+      income: 0,
+      expense: 0,
+      cashInHand: 3200,
+    });
+    expect(rows[1].cashInHand).toBe(3200);
   });
 
   it("omits bounds SQL when both are undefined", async () => {

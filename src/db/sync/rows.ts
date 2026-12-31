@@ -67,6 +67,6 @@ export async function deleteLocalRow(
     // Mirrors the app-level party delete: children go first.
     await db.runAsync('DELETE FROM party_transactions WHERE party_id = ?', localId);
   }
-  const keyColumn = spec.table === 'settings' ? 'key' : 'id';
+  const keyColumn = spec.table === 'settings' ? 'uuid' : 'id';
   await db.runAsync(`DELETE FROM ${spec.table} WHERE ${keyColumn} = ?`, localId);
 }

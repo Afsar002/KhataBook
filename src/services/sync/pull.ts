@@ -92,6 +92,20 @@ function toLocalRow(
 /** Page size for one pull batch — keeps large tables under query limits. */
 const PULL_PAGE_SIZE = 500;
 
+/** Compares two timestamps numerically via Date.parse, with string fallback. */
+function compareTimestamps(a: string, b: string): number {
+  const parse = (ts: string): number => {
+    const normalized = ts.includes('T') ? ts : ts.replace(' ', 'T');
+    return Date.parse(normalized);
+  };
+  const ta = parse(a);
+  const tb = parse(b);
+  if (Number.isFinite(ta) && Number.isFinite(tb)) {
+    return ta - tb;
+  }
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 /** A pull-cursor position: (updated_at, id) keyset pair. */
 interface CursorPos {
   updatedAt: string;
@@ -252,13 +266,13 @@ export async function pullRemoteChanges(
         const isTombstone = Boolean(remote.deleted_at);
         const localUpdatedAt = (local?.updated_at as string | null) ?? null;
 
-        if (local && localUpdatedAt && localUpdatedAt >= remoteUpdatedAt) {
+        if (local && localUpdatedAt && compareTimestamps(localUpdatedAt, remoteUpdatedAt) >= 0) {
           // Last-write-wins FIRST — even for tombstones: a newer local edit
           // beats a stale remote delete (the local row pushes and wins).
           result.skipped += 1;
         } else if (isTombstone) {
           if (local) {
-            const localKey = spec.table === 'settings' ? local.key : local.id;
+            const localKey = spec.table === 'settings' ? local.uuid : local.id;
             if (localKey !== undefined) {
               const queuedKey = `${table}:${String(remote.id)}`;
               if (queuedKeys.has(queuedKey)) {

@@ -19,6 +19,7 @@ const supabase = getSupabaseClient();
 /** Latest session, cached so repos can read the user id synchronously. */
 let currentSession: Session | null = null;
 let listeners: ((session: Session | null) => void)[] = [];
+let authSubscription: { unsubscribe: () => void } | null = null;
 
 export interface AuthResult {
   ok: boolean;
@@ -77,10 +78,12 @@ export async function restoreSession(): Promise<Session | null> {
   // Never log the raw user id — a presence flag is enough for diagnostics.
   console.log('[Auth] Restored session:', data.session ? 'present' : 'absent', 'has token:', !!data.session?.access_token);
   setSession(data.session);
-  supabase.auth.onAuthStateChange((event, session) => {
+  authSubscription?.unsubscribe();
+  const { data: subData } = supabase.auth.onAuthStateChange((event, session) => {
     console.log('[Auth] State change:', event, 'session:', session ? 'present' : 'absent');
     setSession(session);
   });
+  authSubscription = subData.subscription;
   return data.session;
 }
 

@@ -104,7 +104,7 @@ export default function ReportsScreen() {
       : breakdown === 'expense'
         ? report.expenses
         : report.incomes;
-  const maxTotal = breakdownList[0]?.total ?? 0;
+  const maxTotal = Math.max(...breakdownList.map((item) => item.total), 0);
 
   return (
     <Screen hasTabBar>

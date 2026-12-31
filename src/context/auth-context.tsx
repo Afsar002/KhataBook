@@ -85,16 +85,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     // Boot: restore the persisted session, then tell the sync engine.
-    void restoreSession().then((session) => {
-      if (!mounted) {
-        return;
-      }
-      restored = true;
-      setPhone(getCurrentPhone());
-      setEmail(getCurrentEmail());
-      setStatus(session ? 'signedIn' : 'signedOut');
-      void onAuthChanged(getSupabaseClient);
-    });
+    void restoreSession()
+      .then((session) => {
+        if (!mounted) {
+          return;
+        }
+        restored = true;
+        setPhone(getCurrentPhone());
+        setEmail(getCurrentEmail());
+        setStatus(session ? 'signedIn' : 'signedOut');
+        void onAuthChanged(getSupabaseClient);
+      })
+      .catch(() => {
+        if (!mounted) {
+          return;
+        }
+        restored = true;
+        setPhone(null);
+        setEmail(null);
+        setStatus('signedOut');
+      });
 
     return () => {
       mounted = false;

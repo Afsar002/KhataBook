@@ -32,10 +32,11 @@ import { PartyDayEntryCard } from '@/components/party-day-entry-card';
 import { ThemedText } from '@/components/themed-text';
 import { EXPORT_OPTIONS } from '@/constants/export-options';
 import { InterFonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { listPartyTransactionsAsc } from '@/db/party-repo';
 import { useParty } from '@/hooks/use-party';
 import { useTheme } from '@/hooks/use-theme';
 import type { PartyAction, PartyTransaction } from '@/types';
-import { partyBalanceColor, partyBalanceLabel } from '@/utils/balance';
+import { entryIncreasesBalance, partyBalanceColor, partyBalanceLabel } from '@/utils/balance';
 import { formatINR, formatISOToDisplay } from '@/utils/format';
 import { buildPartyStatementPdf } from '@/utils/pdf';
 import { buildReminderMessage, openSms, openWhatsApp } from '@/utils/remind';
@@ -103,46 +104,24 @@ export default function PartyDetailScreen() {
 
   /** Running balance per entry (newest-first order, matching ledger order). */
   const runningBalances = useMemo<number[]>(() => {
-    // Find opening balance and regular entries
-    const openingEntry = ledger.find((e) => e.kind === 'opening');
-    const openingBalance = openingEntry?.amount ?? 0;
-    const regularEntries = ledger.filter((e) => e.kind !== 'opening');
-
-    // Sort regular entries oldest-first for forward calculation
-    const sortedEntries = [...regularEntries].sort((a, b) => {
-      const dateDiff = a.date.localeCompare(b.date);
-      if (dateDiff !== 0) return dateDiff;
-      return a.id - b.id;
-    });
-
-    // Calculate running balance forward from opening balance
-    const balances: number[] = [];
-    let running = openingBalance;
-    for (const entry of sortedEntries) {
-      // Customer: 'out' (give) increases balance, 'in' (receive) decreases
-      // Supplier: 'in' (take) increases balance, 'out' (pay) decreases
-      const increasesBalance =
-        (partyType === 'customer' && entry.direction === 'out') ||
-        (partyType === 'supplier' && entry.direction === 'in');
-      running += increasesBalance ? entry.amount : -entry.amount;
-      balances.push(running);
+    if (!partyType || ledger.length === 0) {
+      return [];
     }
-
-    // Now map back to original ledger order (newest-first)
-    // Create a map from entry id to running balance
-    const balanceMap = new Map<number, number>();
-    sortedEntries.forEach((entry, index) => {
-      balanceMap.set(entry.id, balances[index]);
-    });
-
-    // Return balances in ledger order (newest-first), with opening balance first
+    // Walk backward from the authoritative party balance (same sign convention
+    // and openingBalance entry as party-repo) using integer paise to avoid
+    // floating-point drift across paginated slices.
+    let runningPaise = Math.round(balance * 100);
     return ledger.map((entry) => {
-      if (entry.kind === 'opening') {
-        return openingBalance;
+      const after = runningPaise / 100;
+      const deltaPaise = Math.round(entry.amount * 100);
+      if (entryIncreasesBalance(partyType, entry.direction)) {
+        runningPaise -= deltaPaise;
+      } else {
+        runningPaise += deltaPaise;
       }
-      return balanceMap.get(entry.id) ?? 0;
+      return after;
     });
-  }, [ledger, partyType]);
+  }, [ledger, partyType, balance]);
 
   /** Assign running balances to each group's entries. */
   const groupsWithBalances = useMemo<DayGroup[]>(() => {
@@ -199,11 +178,13 @@ export default function PartyDetailScreen() {
     }
     setSharing(true);
     try {
+      const fullLedger = await listPartyTransactionsAsc(partyId);
       const pdf = await buildPartyStatementPdf({
         name: party.name,
         phone: party.phone ?? '',
         type: party.type,
-        ledger,
+        openingBalance: party.openingBalance,
+        ledger: fullLedger,
         include,
       });
       const safeName = party.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'party';

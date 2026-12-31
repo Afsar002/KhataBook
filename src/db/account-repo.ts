@@ -6,6 +6,7 @@ import { enqueueChange } from '@/db/sync/queue';
 import { getCurrentUserId } from '@/services/supabase/auth';
 import type { Account, AccountBalance, AccountType } from '@/types';
 import { likeParam, SEARCH_LIMIT } from '@/utils/search';
+import { todayISODate } from '@/utils/format';
 import { uuid } from '@/utils/uuid';
 
 export interface NewAccount {
@@ -174,7 +175,7 @@ export async function addAccount(input: NewAccount): Promise<number> {
     // Opening Balance is the very first ledger entry.
     if (openingBalance !== 0) {
       const entryUuid = uuid();
-      const openingDate = now.slice(0, 10);
+      const openingDate = todayISODate();
       await db.runAsync(
         `INSERT INTO transactions
           (uuid, user_id, updated_at, type, amount, account_id, category_id, note, date, kind, created_at)
@@ -189,9 +190,9 @@ export async function addAccount(input: NewAccount): Promise<number> {
       );
       await enqueueChange(db, 'transactions', entryUuid, 'insert', { type: 'income', amount: openingBalance, kind: 'opening' });
     }
+    await enqueueChange(db, 'accounts', recordUuid, 'insert', { name: input.name.trim(), type: input.type });
   });
 
-  await enqueueChange(db, 'accounts', recordUuid, 'insert', { name: input.name.trim(), type: input.type });
   invalidateAccountsCache();
   return accountId;
 }

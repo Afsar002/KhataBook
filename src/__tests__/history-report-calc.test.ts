@@ -3,8 +3,9 @@
  * compact range formatting, and PDF/Excel export compatibility.
  */
 import type { SQLiteDatabase } from 'expo-sqlite';
-// eslint-disable-next-line import/no-unresolved
 import { DatabaseSync } from 'node:sqlite';
+
+import * as XLSX from 'xlsx';
 
 import { currentMonthRange, formatCompactDateRange } from '@/components/date-range-picker';
 import {
@@ -14,7 +15,7 @@ import {
   runningCashInHand,
 } from '@/db/transaction-repo';
 import type { LedgerRow } from '@/types';
-import { transactionsToExcel } from '@/utils/excel';
+import { saveWorkbook, transactionsToExcel } from '@/utils/excel';
 import { buildTransactionsPdf } from '@/utils/pdf';
 import { computeHistoryReport } from '@/utils/report-ledger';
 
@@ -237,5 +238,47 @@ describe('History report 4 verification scenarios', () => {
     expect(boundedPdf.byteLength).toBeGreaterThan(0);
     expect(allTimePdf.byteLength).toBeGreaterThan(0);
     expect(wb.SheetNames).toEqual(['Summary', 'Transactions']);
+  });
+
+  it('5. Opening entry inside range updates balance without inflating totalIncome', () => {
+    const entries: LedgerRow[] = [
+      makeRow({ id: 1, kind: 'income', amount: 1000, date: '2026-12-01', entryKind: 'opening', note: 'Opening Balance' }),
+      makeRow({ id: 2, kind: 'income', amount: 500, date: '2026-12-02', entryKind: 'normal', note: 'Sale' }),
+      makeRow({ id: 3, kind: 'expense', amount: 150, date: '2026-12-03', entryKind: 'normal', note: 'Tea' }),
+    ];
+    const report = computeHistoryReport(entries, 0);
+    expect(report.totalIncome).toBe(500);
+    expect(report.totalExpense).toBe(150);
+    expect(report.net).toBe(350);
+    expect(report.closingBalance).toBe(1350);
+    expect(report.rows.map((r) => r.runningBalance)).toEqual([1350, 1500, 1000]);
+  });
+
+  it('6. saveWorkbook returns Uint8Array that round-trips through XLSX.read with separated totals', async () => {
+    const entries: LedgerRow[] = [
+      // Deliberately out of chronological order
+      makeRow({ id: 2, kind: 'expense', amount: 150, date: '2026-12-03', note: 'Tea' }),
+      makeRow({ id: 1, kind: 'income', amount: 500, date: '2026-12-02', note: 'Sale' }),
+    ];
+    const wb = transactionsToExcel(entries, 1000);
+    const bytes = await saveWorkbook(wb);
+    expect(bytes).toBeInstanceOf(Uint8Array);
+
+    const parsed = XLSX.read(bytes, { type: 'array' });
+    expect(parsed.SheetNames).toEqual(['Summary', 'Transactions']);
+    const txSheet = XLSX.utils.sheet_to_json<(string | number)[]>(parsed.Sheets['Transactions'], { header: 1 });
+    // Header + Opening + 2 entries (sorted 12-02 then 12-03) + 3 totals rows
+    expect(txSheet[1][1]).toBe('Opening Balance');
+    expect(txSheet[2][0]).toBe('2026-12-02');
+    expect(txSheet[2][6]).toBe(1500);
+    expect(txSheet[3][0]).toBe('2026-12-03');
+    expect(txSheet[3][6]).toBe(1350);
+    expect(txSheet[4][1]).toBe('Total Income');
+    expect(txSheet[4][5]).toBe(500);
+    expect(txSheet[5][1]).toBe('Total Expense');
+    expect(txSheet[5][5]).toBe(-150);
+    expect(txSheet[6][1]).toBe('Net (Income - Expense)');
+    expect(txSheet[6][5]).toBe(350);
+    expect(txSheet[6][6]).toBe(1350);
   });
 });

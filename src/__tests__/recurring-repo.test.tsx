@@ -58,9 +58,10 @@ describe('Recurring template repo', () => {
     const insert = mockDb.runAsync.mock.calls[0];
     expect(insert[0]).toContain('INSERT INTO recurring_templates');
     expect(insert[0]).toContain('template_type');
+    expect(insert[0]).not.toContain('user_id');
     expect(insert[1]).toBe('tpl-uuid'); // uuid
-    expect(insert[3]).toBe('transaction'); // template_type
-    expect(insert[4]).toBe('expense'); // type
+    expect(insert[2]).toBe('transaction'); // template_type
+    expect(insert[3]).toBe('expense'); // type
   });
 
   it('adds a party template with direction and party_id', async () => {
@@ -76,8 +77,9 @@ describe('Recurring template repo', () => {
 
     const insert = mockDb.runAsync.mock.calls[0];
     expect(insert[0]).toContain('party_id');
-    expect(insert[9]).toBe(9); // party_id position
-    expect(insert[10]).toBe('in'); // direction position
+    expect(insert[0]).not.toContain('user_id');
+    expect(insert[8]).toBe(9); // party_id position
+    expect(insert[9]).toBe('in'); // direction position
   });
 
   it('updates only the provided fields and persists is_active as 0/1', async () => {

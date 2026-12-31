@@ -6,13 +6,13 @@
  * states. Kept as dumb as possible: the caller passes the same tab metadata
  * the bottom-bar `Tabs` navigator uses, so both layouts stay in lockstep.
  */
-import { router, usePathname, type Href } from 'expo-router';
-import type { LucideIcon } from 'lucide-react-native';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { router, usePathname, type Href } from "expo-router";
+import type { LucideIcon } from "lucide-react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
-import { ThemedText } from '@/components/themed-text';
-import { InterFonts, Radius, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { ThemedText } from "@/components/themed-text";
+import { InterFonts, Radius, Spacing } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
 
 export type SidebarItem = {
   name: string;
@@ -25,19 +25,19 @@ export const SidebarWidth = 240;
 
 /** Route path → tab `name`, so the active item follows the URL. */
 function activeTabName(pathname: string): string {
-  if (pathname === '/') {
-    return 'index';
+  if (pathname === "/") {
+    return "index";
   }
-  return pathname.split('/')[1] || 'index';
+  return pathname.split("/")[1] || "index";
 }
 
 /** Typed href per tab so `router.navigate` stays route-validated. */
 const TAB_HREFS: Record<string, Href> = {
-  home: '/home',
-  index: '/',
-  khata: '/khata',
-  reports: '/reports',
-  settings: '/settings',
+  home: "/home",
+  index: "/",
+  khata: "/khata",
+  reports: "/reports",
+  settings: "/settings",
 };
 
 export function Sidebar({ items }: { items: SidebarItem[] }) {
@@ -46,10 +46,19 @@ export function Sidebar({ items }: { items: SidebarItem[] }) {
   const active = activeTabName(pathname);
 
   return (
-    <View style={[styles.rail, { backgroundColor: theme.card, borderRightColor: theme.border }]}>
+    <View
+      style={[
+        styles.rail,
+        { backgroundColor: theme.card, borderRightColor: theme.border },
+      ]}
+    >
       <View style={styles.brand}>
         <View style={[styles.brandMark, { backgroundColor: theme.primary }]}>
-          <ThemedText style={[styles.brandMarkText, { color: theme.onPrimary }]}>K</ThemedText>
+          <ThemedText
+            style={[styles.brandMarkText, { color: theme.onPrimary }]}
+          >
+            K
+          </ThemedText>
         </View>
         <ThemedText style={styles.brandName}>DailyKhata</ThemedText>
       </View>
@@ -64,12 +73,14 @@ export function Sidebar({ items }: { items: SidebarItem[] }) {
               accessibilityRole="button"
               accessibilityState={{ selected: isActive }}
               accessibilityLabel={title}
-              // Cast the callback state to 'any' to expose the web-only 'hovered' property
-              style={(state: any) => [
+              // Include optional web-only `hovered` state without `any`.
+              style={(state: { hovered?: boolean }) => [
                 styles.item,
                 isActive && { backgroundColor: theme.primarySoft },
-                state.hovered && !isActive && { backgroundColor: theme.backgroundElement },
-              ]}>
+                state.hovered &&
+                  !isActive && { backgroundColor: theme.backgroundElement },
+              ]}
+            >
               <Icon
                 size={20}
                 color={isActive ? theme.primary : theme.textSecondary}
@@ -80,9 +91,12 @@ export function Sidebar({ items }: { items: SidebarItem[] }) {
                   styles.itemLabel,
                   {
                     color: isActive ? theme.primary : theme.textSecondary,
-                    fontFamily: isActive ? InterFonts.semibold : InterFonts.medium,
+                    fontFamily: isActive
+                      ? InterFonts.semibold
+                      : InterFonts.medium,
                   },
-                ]}>
+                ]}
+              >
                 {title}
               </ThemedText>
             </Pressable>
@@ -101,8 +115,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
   },
   brand: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: Spacing.two,
     paddingHorizontal: Spacing.two,
     paddingBottom: Spacing.four,
@@ -112,11 +126,11 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: Radius.button,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   brandMarkText: {
-    color: '#FFFFFF',
+    color: "#FFFFFF",
     fontFamily: InterFonts.bold,
     fontSize: 18,
   },
@@ -128,8 +142,8 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
   },
   item: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: Spacing.two,
     paddingVertical: Spacing.two + 4,
     paddingHorizontal: Spacing.three,

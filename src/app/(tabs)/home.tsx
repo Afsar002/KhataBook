@@ -174,7 +174,7 @@ export default function DashboardScreen() {
         <View style={styles.recentHeader}>
           <ThemedText type="smallBold">Recent</ThemedText>
           <Pressable
-            onPress={() => router.push("/")}
+            onPress={() => router.push("/history-report")}
             accessibilityRole="button"
             hitSlop={8}
           >

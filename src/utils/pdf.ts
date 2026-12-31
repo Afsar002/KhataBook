@@ -900,6 +900,8 @@ interface PartyStatementPdfInput {
   type: PartyType;
   /** Kept for callers that pass it; the report is rebuilt from `ledger`. */
   balance?: number;
+  /** Opening balance of the party (used for metadata; opening entry lives in `ledger`). */
+  openingBalance?: number;
   ledger: PartyTransaction[];
   /** Which columns/rows to include; defaults to all on. */
   include?: StatementInclude;
@@ -907,17 +909,18 @@ interface PartyStatementPdfInput {
 
 /**
  * Convenience wrapper used by the party screen's quick "Share PDF" action.
- * Builds a full statement report from the party's in-memory ledger and renders
+ * Builds a full statement report from the party's ledger and renders
  * it with `buildStatementReportPdf` (all-time; `include` defaults to all on).
  */
 export async function buildPartyStatementPdf({
   name,
   phone,
   type,
+  openingBalance = 0,
   ledger,
   include = DEFAULT_STATEMENT_INCLUDE,
 }: PartyStatementPdfInput): Promise<Uint8Array> {
-  const party: Party = { id: 0, name, phone, type, openingBalance: 0 };
+  const party: Party = { id: 0, name, phone, type, openingBalance };
   const report = computeStatementReport(party, ledger);
   return buildStatementReportPdf(report, include);
 }

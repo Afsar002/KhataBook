@@ -25,7 +25,7 @@ import * as React from 'react';
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Colors, MinTouchTarget, Radius, Spacing, type ThemeColor } from '@/constants/theme';
+import { MinTouchTarget, Radius, Spacing, type ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { impact } from '@/utils/haptics';
 

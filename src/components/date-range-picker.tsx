@@ -101,7 +101,7 @@ export function DateRangePicker({ value, onChange }: DateRangePickerProps) {
       setDraftStart(value.from);
       setDraftEnd(value.to);
       setPickingEnd(false);
-      setCursor(initialMonthFor(value));
+      setCursor(initialMonthFor({ from: value.from, to: value.to }));
     }
   }, [open, value.from, value.to]);
 

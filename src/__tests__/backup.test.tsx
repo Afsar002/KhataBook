@@ -388,7 +388,7 @@ describe('Backup/Restore Module', () => {
       expect(result.migrationNotice).toBeUndefined();
     });
 
-    it('skips rows whose owner resolves to null when signed out', async () => {
+    it('restores offline rows with null/empty user_id when signed out (nullable on data tables, __local__ on settings)', async () => {
       const mockBackup: BackupFile = {
         ...emptyBackup,
         tables: {
@@ -396,17 +396,21 @@ describe('Backup/Restore Module', () => {
           accounts: [
             { id: 1, name: 'Cash', type: 'cash', opening_balance: 100, sort_order: 1, created_at: '2026-01-01', user_id: '' },
           ],
+          settings: [
+            { key: 'theme', value: 'dark', user_id: null },
+          ],
         },
       };
 
       const result = await restoreBackup(mockBackup);
 
-      const insertCalls = insertLog.filter((entry) => entry.sql.includes('INSERT OR REPLACE INTO accounts'));
-      // user_id is NOT NULL — with no session fallback the row is skipped
-      // (not inserted with a null owner), and the caller is told about it.
-      expect(insertCalls).toHaveLength(0);
+      const accountInserts = insertLog.filter((entry) => entry.sql.includes('INSERT OR REPLACE INTO accounts'));
+      const settingsInserts = insertLog.filter((entry) => entry.sql.includes('INSERT OR REPLACE INTO settings'));
+      expect(accountInserts).toHaveLength(1);
+      expect(accountInserts[0].values[TABLE_COLUMNS.accounts.length + 1]).toBeNull();
+      expect(settingsInserts).toHaveLength(1);
+      expect(settingsInserts[0].values[TABLE_COLUMNS.settings.length + 1]).toBe('__local__');
       expect(result.restored).toBe(true);
-      expect(result.message).toContain('rows without an owner were skipped');
     });
 
     it('falls back to the signed-in user id for an empty user_id on settings', async () => {

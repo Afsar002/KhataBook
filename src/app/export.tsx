@@ -14,7 +14,8 @@ import {
   Info,
   Check,
 } from 'lucide-react-native';
-import { useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
@@ -60,10 +61,22 @@ export default function ExportScreen() {
   const yearMonth = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
   const { report: monthlyReport } = useMonthlyReport(yearMonth);
 
-  // Load parties for selection
-  useState(() => {
-    listParties().then(setParties);
-  });
+  // Load parties for selection (refreshes on focus with mounted guard)
+  useFocusEffect(
+    useCallback(() => {
+      let mounted = true;
+      void listParties()
+        .then((rows) => {
+          if (mounted) {
+            setParties(rows);
+          }
+        })
+        .catch(() => {});
+      return () => {
+        mounted = false;
+      };
+    }, [])
+  );
 
   const validate = (): string[] | null => {
     const errors: string[] = [];
@@ -108,7 +121,7 @@ export default function ExportScreen() {
 
     setBusy(true);
     try {
-      const timestamp = new Date().toISOString().split('T')[0];
+      const timestamp = todayISODate();
       
       if (reportType === 'party' && selectedPartyId) {
         const party = parties.find(p => p.id === selectedPartyId);
@@ -117,10 +130,13 @@ export default function ExportScreen() {
         const transactions = await listPartyTransactionsAsc(selectedPartyId);
         const report = computeStatementReport(party, transactions, from, to);
 
+        const safePartyName =
+          party.name.replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'party';
+
         if (exportFormat === 'pdf') {
           const pdfBytes = await buildStatementReportPdf(report, includeOptions);
           await writeAndShareFile({
-            filename: `dailykhata-${party.name.toLowerCase().replace(/\s+/g, '-')}-statement-${timestamp}.pdf`,
+            filename: `dailykhata-${safePartyName}-statement-${timestamp}.pdf`,
             content: pdfBytes,
             mimeType: 'application/pdf',
             dialogTitle: 'Save PDF Statement',
@@ -149,7 +165,7 @@ export default function ExportScreen() {
           );
           const excelBytes = await saveWorkbook(wb);
           await writeAndShareFile({
-            filename: `dailykhata-${party.name.toLowerCase().replace(/\s+/g, '-')}-statement-${timestamp}.xlsx`,
+            filename: `dailykhata-${safePartyName}-statement-${timestamp}.xlsx`,
             content: excelBytes,
             mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             dialogTitle: 'Save Excel Statement',
@@ -171,6 +187,7 @@ export default function ExportScreen() {
           });
           feedback.toast({ message: 'Monthly PDF report generated', tone: 'success' });
         } else {
+          const partiesList = await listParties();
           const wb = monthlyReportToExcel(
             new Date().getFullYear(),
             new Date().getMonth(),
@@ -180,7 +197,7 @@ export default function ExportScreen() {
               incomes: monthlyReport.incomes,
               party: monthlyReport.party,
             },
-            [] // parties list would be loaded separately
+            partiesList
           );
           const excelBytes = await saveWorkbook(wb);
           await writeAndShareFile({

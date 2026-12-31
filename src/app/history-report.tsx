@@ -124,11 +124,15 @@ function ReportDaily({ from, to }: { from?: string; to?: string }) {
     useCallback(() => {
       let mounted = true;
       setLoading(true);
-      void listDaySummaries(from, to).then((rows) => {
-        if (!mounted) return;
-        setDays(runningCashInHand(rows));
-        setLoading(false);
-      });
+      void listDaySummaries(from, to)
+        .then((rows) => {
+          if (!mounted) return;
+          setDays(runningCashInHand(rows));
+          setLoading(false);
+        })
+        .catch(() => {
+          if (mounted) setLoading(false);
+        });
       return () => {
         mounted = false;
       };
@@ -198,7 +202,7 @@ function ReportDaily({ from, to }: { from?: string; to?: string }) {
           themeColor="textSecondary"
           style={styles.dayHeaderCell}
         >
-          Cash in hand
+          Total balance
         </ThemedText>
         <View style={styles.dayHeaderChevron} />
       </View>
@@ -292,16 +296,20 @@ function ReportHistory({ from, to }: { from?: string; to?: string }) {
       Promise.all([
         listLedgerRange(from, to),
         from ? getOpeningBalanceBefore(from) : Promise.resolve(0),
-      ]).then(([data, open]) => {
-        if (!mounted) return;
-        const computed = computeHistoryReport(data, open);
-        setOpeningBalance(computed.openingBalance);
-        setTotalIncome(computed.totalIncome);
-        setTotalExpense(computed.totalExpense);
-        setClosingBalance(computed.closingBalance);
-        setHistoryGroups(computed.groups);
-        setLoading(false);
-      });
+      ])
+        .then(([data, open]) => {
+          if (!mounted) return;
+          const computed = computeHistoryReport(data, open);
+          setOpeningBalance(computed.openingBalance);
+          setTotalIncome(computed.totalIncome);
+          setTotalExpense(computed.totalExpense);
+          setClosingBalance(computed.closingBalance);
+          setHistoryGroups(computed.groups);
+          setLoading(false);
+        })
+        .catch(() => {
+          if (mounted) setLoading(false);
+        });
       return () => {
         mounted = false;
       };

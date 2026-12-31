@@ -22,7 +22,7 @@ import type {
   PartyTransaction,
   PartyType,
 } from '@/types';
-import { monthBounds, nowTime } from '@/utils/format';
+import { monthBounds, nowTime, todayISODate } from '@/utils/format';
 import { likeParam, SEARCH_LIMIT } from '@/utils/search';
 import { calculateKhataSummary } from '@/utils/balance';
 import { safeParseAttachments } from '@/utils/attachments';
@@ -63,7 +63,7 @@ export async function addParty(party: NewParty): Promise<number> {
     // Opening Balance is the very first ledger entry.
     if (openingBalance !== 0) {
       const entryUuid = uuid();
-      const openingDate = now.slice(0, 10);
+      const openingDate = todayISODate();
       // Customer opening balance = they owe us → 'out'. Supplier = we owe them → 'in'.
       const direction = party.type === 'customer' ? 'out' : 'in';
       await db.runAsync(
@@ -142,7 +142,7 @@ export async function updateParty(
       } else {
         const entryUuid = uuid();
         const now = nowIso();
-        const openingDate = now.slice(0, 10);
+        const openingDate = todayISODate();
         const userId = getCurrentUserId();
         await db.runAsync(
           `INSERT INTO party_transactions

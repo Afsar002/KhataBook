@@ -75,26 +75,31 @@ export function computeHistoryReport(
 ): HistoryReportResult {
   const chronological = [...entries].sort(compareLedgerChronological);
 
-  let running = openingBalance;
-  let totalIncome = 0;
-  let totalExpense = 0;
+  let runningPaise = Math.round(openingBalance * 100);
+  let totalIncomePaise = 0;
+  let totalExpensePaise = 0;
   const computed: LedgerRowWithBalance[] = [];
 
   for (const entry of chronological) {
-    let runningAfter = running;
-    if (entry.kind === 'income') {
-      runningAfter += entry.amount;
-      totalIncome += entry.amount;
+    const amtPaise = Math.round(entry.amount * 100);
+    if (entry.entryKind === 'opening') {
+      // Opening entries within the range seed the running balance without
+      // inflating totalIncome / totalExpense.
+      runningPaise += entry.kind === 'expense' ? -amtPaise : amtPaise;
+    } else if (entry.kind === 'income') {
+      runningPaise += amtPaise;
+      totalIncomePaise += amtPaise;
     } else if (entry.kind === 'expense') {
-      runningAfter -= entry.amount;
-      totalExpense += entry.amount;
+      runningPaise -= amtPaise;
+      totalExpensePaise += amtPaise;
     }
-    running = runningAfter;
-    computed.push({ ...entry, runningBalance: runningAfter });
+    computed.push({ ...entry, runningBalance: runningPaise / 100 });
   }
 
-  const closingBalance = running;
-  const net = totalIncome - totalExpense;
+  const closingBalance = runningPaise / 100;
+  const totalIncome = totalIncomePaise / 100;
+  const totalExpense = totalExpensePaise / 100;
+  const net = (totalIncomePaise - totalExpensePaise) / 100;
   const entryCount = computed.length;
 
   // Reverse/sort strictly for display AFTER all running balances & totals are computed.
@@ -109,8 +114,8 @@ export function computeHistoryReport(
     }
     group.data.push(row);
     const { give, receive } = ledgerOutIn(row);
-    if (give) group.out += give;
-    if (receive) group.in += receive;
+    if (give) group.out = (Math.round(group.out * 100) + Math.round(give * 100)) / 100;
+    if (receive) group.in = (Math.round(group.in * 100) + Math.round(receive * 100)) / 100;
   }
 
   return {

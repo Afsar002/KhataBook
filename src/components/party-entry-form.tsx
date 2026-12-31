@@ -157,6 +157,7 @@ export function PartyEntryForm({
           Amount
         </ThemedText>
         <CalculatorInput
+          initialValue={amount}
           onChangeAmount={(value) => setAmount(String(value))}
           placeholder="Enter amount"
           accessibilityLabel="Entry amount"

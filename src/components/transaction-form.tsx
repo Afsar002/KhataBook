@@ -213,6 +213,7 @@ export function TransactionForm({ type, editingId, defaultDate }: TransactionFor
           Amount
         </ThemedText>
         <CalculatorInput
+          initialValue={amount}
           onChangeAmount={(value) => setAmount(String(value))}
           placeholder="Enter amount"
           accessibilityLabel="Transaction amount"

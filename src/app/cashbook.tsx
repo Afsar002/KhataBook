@@ -72,7 +72,8 @@ export default function CashBookScreen() {
     }
     setSaving(true);
     try {
-      const value = actual ? parseFloat(actual) : 0;
+      const parsed = actual ? parseFloat(actual) : 0;
+      const value = Number.isFinite(parsed) ? parsed : 0;
       await saveCount(value);
       setSaved(true);
       setActual("");
@@ -107,137 +108,158 @@ export default function CashBookScreen() {
           : `Cash extra by ${formatINR(Math.abs(difference))} — counted more than the book.`;
 
   return (
-    <Screen scroll={true}>
-      <ScreenHeader title="Cash Book" />
+    <Screen scroll={false}>
+      <SectionList
+        sections={loading || entries.length === 0 ? [] : [{ title: date, data: entries }]}
+        renderItem={({ item }: { item: CashBookEntry }) => (
+          <DayEntryRow item={item} onPress={() => openEntry(item)} />
+        )}
+        keyExtractor={(item, index) =>
+          item.type === "transfer_in" ||
+          item.type === "transfer_out" ||
+          item.type === "transfer_internal"
+            ? `transfer-${item.transferId ?? item.id}-${index}`
+            : `${item.type}-${item.id}-${index}`
+        }
+        stickySectionHeadersEnabled={false}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.scrollContent}
+        ListHeaderComponent={
+          <View style={styles.headerSections}>
+            <ScreenHeader title="Cash Book" />
 
-      <Card style={styles.dateCard}>
-        <Pressable
-          onPress={() => switchDate(shiftISODate(date, -1))}
-          accessibilityRole="button"
-          accessibilityLabel="Previous day"
-          hitSlop={8}
-          style={[
-            styles.dateButton,
-            { backgroundColor: theme.backgroundElement },
-          ]}
-        >
-          <ChevronLeft size={20} color={theme.text} />
-        </Pressable>
-        <View style={styles.dateCenter}>
-          <ThemedText type="smallBold" style={styles.dateLabel}>
-            {formatDateLabel(date)}
-          </ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            {new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", {
-              weekday: "short",
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-            })}
-          </ThemedText>
-        </View>
-        <Pressable
-          onPress={() => switchDate(shiftISODate(date, 1))}
-          accessibilityRole="button"
-          accessibilityLabel="Next day"
-          disabled={isToday}
-          hitSlop={8}
-          style={[
-            styles.dateButton,
-            {
-              backgroundColor: theme.backgroundElement,
-              opacity: isToday ? 0.35 : 1,
-            },
-          ]}
-        >
-          <ChevronRight size={20} color={theme.text} />
-        </Pressable>
-      </Card>
+            <Card style={styles.dateCard}>
+              <Pressable
+                onPress={() => switchDate(shiftISODate(date, -1))}
+                accessibilityRole="button"
+                accessibilityLabel="Previous day"
+                hitSlop={8}
+                style={[
+                  styles.dateButton,
+                  { backgroundColor: theme.backgroundElement },
+                ]}
+              >
+                <ChevronLeft size={20} color={theme.text} />
+              </Pressable>
+              <View style={styles.dateCenter}>
+                <ThemedText type="smallBold" style={styles.dateLabel}>
+                  {formatDateLabel(date)}
+                </ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", {
+                    weekday: "short",
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  })}
+                </ThemedText>
+              </View>
+              <Pressable
+                onPress={() => switchDate(shiftISODate(date, 1))}
+                accessibilityRole="button"
+                accessibilityLabel="Next day"
+                disabled={isToday}
+                hitSlop={8}
+                style={[
+                  styles.dateButton,
+                  {
+                    backgroundColor: theme.backgroundElement,
+                    opacity: isToday ? 0.35 : 1,
+                  },
+                ]}
+              >
+                <ChevronRight size={20} color={theme.text} />
+              </Pressable>
+            </Card>
 
-      <Card style={styles.summaryCard}>
-        <SummaryRow label="Opening balance" value={book?.opening ?? 0} />
-        <SummaryRow
-          label="Cash received"
-          value={book?.income ?? 0}
-          color={theme.income}
-          plus
-        />
-        <SummaryRow
-          label="Cash spent"
-          value={book?.expense ?? 0}
-          color={theme.expense}
-          minus
-        />
-        <SummaryRow
-          label="Transferred in"
-          value={book?.transferIn ?? 0}
-          color={theme.income}
-          plus
-        />
-        <SummaryRow
-          label="Transferred out"
-          value={book?.transferOut ?? 0}
-          color={theme.expense}
-          minus
-        />
-        <View style={[styles.divider, { backgroundColor: theme.border }]} />
-        <View style={styles.closingRow}>
-          <ThemedText type="smallBold">Expected cash in hand</ThemedText>
-          <ThemedText tabular style={[styles.closingValue, { color: theme.primary }]}>
-            {formatINR(book?.closing ?? 0)}
-          </ThemedText>
-        </View>
-      </Card>
+            <Card style={styles.summaryCard}>
+              <SummaryRow label="Opening balance" value={book?.opening ?? 0} />
+              <SummaryRow
+                label="Cash received"
+                value={book?.income ?? 0}
+                color={theme.income}
+                plus
+              />
+              <SummaryRow
+                label="Cash spent"
+                value={book?.expense ?? 0}
+                color={theme.expense}
+                minus
+              />
+              <SummaryRow
+                label="Transferred in"
+                value={book?.transferIn ?? 0}
+                color={theme.income}
+                plus
+              />
+              <SummaryRow
+                label="Transferred out"
+                value={book?.transferOut ?? 0}
+                color={theme.expense}
+                minus
+              />
+              <View style={[styles.divider, { backgroundColor: theme.border }]} />
+              <View style={styles.closingRow}>
+                <ThemedText type="smallBold">Expected cash in hand</ThemedText>
+                <ThemedText tabular style={[styles.closingValue, { color: theme.primary }]}>
+                  {formatINR(book?.closing ?? 0)}
+                </ThemedText>
+              </View>
+            </Card>
 
-      <Card style={styles.reconcileCard}>
-        <View style={styles.reconcileTitle}>
-          <Scale size={18} color={theme.text} />
-          <ThemedText type="smallBold" style={styles.reconcileTitleText}>
-            Reconciliation
-          </ThemedText>
-        </View>
-        <AmountInput value={actual} onChangeText={setActual} />
-        <ThemedText type="small" themeColor="textSecondary">
-          The cash you actually counted in hand for this day.
-        </ThemedText>
+            <Card style={styles.reconcileCard}>
+              <View style={styles.reconcileTitle}>
+                <Scale size={18} color={theme.text} />
+                <ThemedText type="smallBold" style={styles.reconcileTitleText}>
+                  Reconciliation
+                </ThemedText>
+              </View>
+              <AmountInput value={actual} onChangeText={setActual} />
+              <ThemedText type="small" themeColor="textSecondary">
+                The cash you actually counted in hand for this day.
+              </ThemedText>
 
-        <View
-          style={[
-            styles.statusRow,
-            { backgroundColor: theme.backgroundElement },
-          ]}
-        >
-          <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
-          <ThemedText
-            type="small"
-            style={[styles.statusText, { color: statusColor }]}
-          >
-            {loading ? "Loading…" : statusText}
-          </ThemedText>
-        </View>
+              <View
+                style={[
+                  styles.statusRow,
+                  { backgroundColor: theme.backgroundElement },
+                ]}
+              >
+                <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+                <ThemedText
+                  type="small"
+                  style={[styles.statusText, { color: statusColor }]}
+                >
+                  {loading ? "Loading…" : statusText}
+                </ThemedText>
+              </View>
 
-        <LargeButton
-          title={saved ? "Saved" : "Save Count"}
-          variant="primary"
-          icon={saved ? CheckCircle2 : undefined}
-          onPress={handleSave}
-          disabled={saving || !book}
-        />
-        {book && book.actual > 0 ? (
-          <LargeButton
-            title="Clear Count"
-            variant="outline"
-            onPress={handleClear}
-          />
-        ) : null}
-      </Card>
+              <LargeButton
+                title={saved ? "Saved" : "Save Count"}
+                variant="primary"
+                icon={saved ? CheckCircle2 : undefined}
+                onPress={handleSave}
+                disabled={saving || !book}
+              />
+              {book && book.actual > 0 ? (
+                <LargeButton
+                  title="Clear Count"
+                  variant="outline"
+                  onPress={handleClear}
+                />
+              ) : null}
+            </Card>
 
-      {loading ? null : (
-        <View style={styles.ledgerSection}>
-          <ThemedText type="smallBold" style={styles.ledgerHeader}>
-            Day&apos;s Entries
-          </ThemedText>
-          {entries.length === 0 ? (
+            {loading ? null : (
+              <ThemedText type="smallBold" style={styles.ledgerHeader}>
+                Day&apos;s Entries
+              </ThemedText>
+            )}
+          </View>
+        }
+        ListEmptyComponent={
+          loading ? null : (
             <ThemedText
               type="small"
               themeColor="textSecondary"
@@ -245,32 +267,17 @@ export default function CashBookScreen() {
             >
               No cash entries for this day.
             </ThemedText>
-          ) : (
-            <SectionList
-              sections={[{ title: date, data: entries }]}
-              renderItem={({ item }: { item: CashBookEntry }) => (
-                <DayEntryRow item={item} onPress={() => openEntry(item)} />
-              )}
-              keyExtractor={(item, index) =>
-                item.type === "transfer_in" ||
-                item.type === "transfer_out" ||
-                item.type === "transfer_internal"
-                  ? `transfer-${item.transferId ?? item.id}-${index}`
-                  : `${item.type}-${item.id}-${index}`
-              }
-              stickySectionHeadersEnabled={false}
-              contentContainerStyle={styles.ledgerList}
-            />
-          )}
-        </View>
-      )}
-
-      <View style={styles.hint}>
-        <CalendarDays size={14} color={theme.textSecondary} />
-        <ThemedText type="small" themeColor="textSecondary">
-          Count your cash at closing time to catch missing or extra money.
-        </ThemedText>
-      </View>
+          )
+        }
+        ListFooterComponent={
+          <View style={styles.hint}>
+            <CalendarDays size={14} color={theme.textSecondary} />
+            <ThemedText type="small" themeColor="textSecondary">
+              Count your cash at closing time to catch missing or extra money.
+            </ThemedText>
+          </View>
+        }
+      />
     </Screen>
   );
 }
@@ -418,9 +425,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: Spacing.one,
   },
-  ledgerSection: {
-    marginTop: Spacing.two,
+  scrollContent: {
+    padding: Spacing.three,
+    paddingBottom: Spacing.seven,
     gap: Spacing.two,
+  },
+  headerSections: {
+    gap: Spacing.three,
   },
   ledgerHeader: {
     marginBottom: Spacing.half,
@@ -428,8 +439,5 @@ const styles = StyleSheet.create({
   emptyLedger: {
     textAlign: "center",
     paddingVertical: Spacing.four,
-  },
-  ledgerList: {
-    paddingBottom: Spacing.four,
   },
 });

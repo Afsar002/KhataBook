@@ -6,7 +6,6 @@
  */
 import { getCachedRecurringTemplates, invalidateRecurringCache, setCachedRecurringTemplates } from '@/db/cache';
 import { getDatabase, nowIso } from '@/db/database';
-import { getCurrentUserId } from '@/services/supabase/auth';
 import { emitRecurringChanged } from '@/services/sync/events';
 import { uuid } from '@/utils/uuid';
 import type { SQLiteBindValue } from 'expo-sqlite';
@@ -50,16 +49,14 @@ export async function addRecurringTemplate(
   const db = getDatabase();
   const recordUuid = uuid();
   const now = nowIso();
-  const userId = getCurrentUserId();
 
   const result = await db.runAsync(
     `INSERT INTO recurring_templates (
-      uuid, user_id, template_type, type, amount, account_id, category_id, note,
+      uuid, template_type, type, amount, account_id, category_id, note,
       party_id, direction, frequency, day_of_week, day_of_month,
       start_date, end_date, is_active, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     recordUuid,
-    userId,
     template.templateType,
     template.type ?? null,
     template.amount,

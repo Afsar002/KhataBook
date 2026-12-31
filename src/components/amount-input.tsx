@@ -25,7 +25,8 @@ export function AmountInput({ value, onChangeText }: AmountInputProps) {
     }
   };
 
-  const preview = value ? formatINR(parseFloat(value)) : 'Enter amount';
+  const parsed = parseFloat(value);
+  const preview = value && Number.isFinite(parsed) ? formatINR(parsed) : 'Enter amount';
 
   return (
     <View style={styles.wrap}>

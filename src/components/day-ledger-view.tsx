@@ -59,7 +59,7 @@ export function DayLedgerView({
         <View style={styles.summaryTop}>
           <View style={styles.summaryCell}>
             <ThemedText type="small" themeColor="textSecondary">
-              Cash in Hand
+              Total Balance
             </ThemedText>
             <ThemedText tabular style={[styles.summaryAmount, { color: theme.income }]}>
               {formatINR(cashInHand)}
