@@ -15,7 +15,6 @@ import {
     View,
 } from "react-native";
 
-import { Card } from "@/components/card";
 import {
     DateRangePicker,
     currentMonthRange,
@@ -283,10 +282,6 @@ function ReportDaily({ from, to }: { from?: string; to?: string }) {
 function ReportHistory({ from, to }: { from?: string; to?: string }) {
   const theme = useTheme();
   const [historyGroups, setHistoryGroups] = useState<LedgerDayGroup[]>([]);
-  const [openingBalance, setOpeningBalance] = useState(0);
-  const [totalIncome, setTotalIncome] = useState(0);
-  const [totalExpense, setTotalExpense] = useState(0);
-  const [closingBalance, setClosingBalance] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useFocusEffect(
@@ -300,10 +295,6 @@ function ReportHistory({ from, to }: { from?: string; to?: string }) {
         .then(([data, open]) => {
           if (!mounted) return;
           const computed = computeHistoryReport(data, open);
-          setOpeningBalance(computed.openingBalance);
-          setTotalIncome(computed.totalIncome);
-          setTotalExpense(computed.totalExpense);
-          setClosingBalance(computed.closingBalance);
           setHistoryGroups(computed.groups);
           setLoading(false);
         })
@@ -325,54 +316,6 @@ function ReportHistory({ from, to }: { from?: string; to?: string }) {
 
   return (
     <View style={styles.historyWrap}>
-      {/* Summary header: 2x2 ledger grid for crisp mobile scanning */}
-      <Card style={styles.summaryCard} pad={false}>
-        <View style={[styles.summaryRow, { borderBottomColor: theme.border, borderBottomWidth: StyleSheet.hairlineWidth }]}>
-          <View style={styles.summaryCell}>
-            <ThemedText type="small" themeColor="textSecondary">
-              Opening balance
-            </ThemedText>
-            <ThemedText style={styles.summaryValue}>{formatINR(openingBalance)}</ThemedText>
-          </View>
-          <View style={[styles.summaryCell, { borderLeftColor: theme.border, borderLeftWidth: StyleSheet.hairlineWidth }]}>
-            <ThemedText type="small" themeColor="textSecondary">
-              Closing balance
-            </ThemedText>
-            <ThemedText style={[styles.summaryValue, styles.summaryTotal]}>
-              {formatINR(closingBalance)}
-            </ThemedText>
-          </View>
-        </View>
-        <View style={styles.summaryRow}>
-          <View style={styles.summaryCell}>
-            <ThemedText type="small" themeColor="textSecondary">Total income</ThemedText>
-            <ThemedText style={[styles.summaryValue, { color: theme.income }]}>
-              {formatINR(totalIncome)}
-            </ThemedText>
-          </View>
-          <View style={[styles.summaryCell, { borderLeftColor: theme.border, borderLeftWidth: StyleSheet.hairlineWidth }]}>
-            <ThemedText type="small" themeColor="textSecondary">Total expense</ThemedText>
-            <ThemedText style={[styles.summaryValue, { color: theme.expense }]}>
-              {formatINR(totalExpense)}
-            </ThemedText>
-          </View>
-        </View>
-      </Card>
-
-      {/* Opening Balance carry-forward row at the top of the transactions table. */}
-      {from && (
-        <View style={styles.openingRowWrap}>
-          <PartyDayEntryCard
-            time=""
-            date={from}
-            note="Opening Balance"
-            give={null}
-            receive={null}
-            runningBalance={openingBalance}
-          />
-        </View>
-      )}
-
       <View style={styles.columnHeaders}>
         <ThemedText
           type="small"
@@ -407,8 +350,6 @@ function ReportHistory({ from, to }: { from?: string; to?: string }) {
           <CashDayHeader
             date={section.date}
             count={section.data.length}
-            out={section.out}
-            in={section.in}
           />
         )}
         renderItem={({ item }: { item: LedgerRowWithBalance }) => (
@@ -463,35 +404,16 @@ function HistoryEntryRow({
 function CashDayHeader({
   date,
   count,
-  out,
-  in: inTotal,
 }: {
   date: string;
   count: number;
-  out: number;
-  in: number;
 }) {
-  const theme = useTheme();
   return (
     <View style={styles.dayGroupHeader}>
-      <View style={styles.dayHeaderLeft}>
-        <ThemedText type="smallBold">{formatISOToDisplay(date)}</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          {count} {count === 1 ? "entry" : "entries"}
-        </ThemedText>
-      </View>
-      <View style={styles.dayHeaderTotals}>
-        {out > 0 ? (
-          <ThemedText type="smallBold" style={[styles.dayHeaderTotalText, { color: theme.expense }]}>
-            {formatINR(out)}
-          </ThemedText>
-        ) : null}
-        {inTotal > 0 ? (
-          <ThemedText type="smallBold" style={[styles.dayHeaderTotalText, { color: theme.income }]}>
-            {formatINR(inTotal)}
-          </ThemedText>
-        ) : null}
-      </View>
+      <ThemedText type="smallBold">{formatISOToDisplay(date)}</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary">
+        {count} {count === 1 ? "entry" : "entries"}
+      </ThemedText>
     </View>
   );
 }
@@ -607,33 +529,6 @@ const styles = StyleSheet.create({
   historyContent: {
     paddingBottom: Spacing.four,
   },
-  summaryCard: {
-    borderWidth: 1,
-    borderRadius: Radius.card,
-    overflow: 'hidden',
-  },
-  summaryRow: {
-    flexDirection: 'row',
-  },
-  summaryCell: {
-    flex: 1,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: 12,
-    gap: 2,
-  },
-  summaryValue: {
-    fontFamily: InterFonts.semibold,
-    fontSize: 15,
-    fontVariant: ['tabular-nums'],
-  },
-  summaryTotal: {
-    fontFamily: InterFonts.semibold,
-    fontSize: 16,
-    fontVariant: ['tabular-nums'],
-  },
-  openingRowWrap: {
-    paddingBottom: Spacing.one,
-  },
   dayGroupHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -641,18 +536,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.two,
     paddingVertical: Spacing.one,
     gap: Spacing.two,
-  },
-  dayHeaderLeft: {
-    flex: 1,
-    gap: 2,
-  },
-  dayHeaderTotals: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.two,
-  },
-  dayHeaderTotalText: {
-    fontVariant: ["tabular-nums"],
   },
   sectionSeparator: {
     height: Spacing.two,
