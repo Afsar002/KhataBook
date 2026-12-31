@@ -3,7 +3,7 @@ import { Banknote, Landmark, Wallet, type LucideIcon } from 'lucide-react-native
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { InterFonts, Spacing } from '@/constants/theme';
+import { InterFonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { AccountBalance, AccountType } from '@/types';
 import { formatINR } from '@/utils/format';
@@ -51,6 +51,7 @@ export function AccountItem({ item, onPress }: AccountItemProps) {
         </ThemedText>
       </View>
       <ThemedText
+        tabular
         style={[styles.amount, { color: item.balance < 0 ? theme.expense : theme.text }]}>
         {formatINR(item.balance)}
       </ThemedText>
@@ -64,14 +65,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.three,
     paddingVertical: Spacing.two,
+    minHeight: 56,
   },
   pressed: {
-    opacity: 0.6,
+    opacity: 0.7,
   },
   icon: {
     width: 44,
     height: 44,
-    borderRadius: 14,
+    borderRadius: Radius.input,
     alignItems: 'center',
     justifyContent: 'center',
   },

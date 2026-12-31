@@ -75,6 +75,7 @@ jest.mock('@/db/sync/queue', () => ({
   countFailed: jest.fn().mockResolvedValue(0),
   clearQueue: jest.fn().mockResolvedValue(undefined),
   purgeParked: jest.fn().mockResolvedValue(0),
+  retryAll: jest.fn().mockResolvedValue(0),
 }));
 
 jest.mock('@/services/sync/push', () => ({
@@ -97,6 +98,7 @@ jest.mock('@/services/device/device-name', () => ({
 jest.mock('@/db/settings', () => ({
   getSetting: jest.fn().mockResolvedValue(null),
   setSetting: jest.fn().mockResolvedValue(undefined),
+  claimLocalSettings: jest.fn().mockResolvedValue(undefined),
 }));
 
 jest.mock('@/db/sync/meta', () => ({
@@ -175,7 +177,7 @@ describe('Sync Engine', () => {
   let config: { isSyncConfigured: jest.Mock };
   let appMeta: { fetchAppMeta: jest.Mock; versionSatisfies: jest.Mock };
   let auth: { getCurrentSession: jest.Mock };
-  let queue: { countPending: jest.Mock; countFailed: jest.Mock; clearQueue: jest.Mock; purgeParked: jest.Mock };
+  let queue: { countPending: jest.Mock; countFailed: jest.Mock; clearQueue: jest.Mock; purgeParked: jest.Mock; retryAll: jest.Mock };
   let meta: {
     getMeta: jest.Mock;
     setMeta: jest.Mock;
@@ -433,6 +435,11 @@ describe('Sync Engine', () => {
       await sync.onAuthChanged();
 
       expect(queue.clearQueue).toHaveBeenCalled();
+    });
+
+    it('manual syncNow releases parked items via retryAll', async () => {
+      await sync.syncNow('manual');
+      expect(queue.retryAll).toHaveBeenCalled();
     });
   });
 

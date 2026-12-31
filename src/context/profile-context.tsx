@@ -8,6 +8,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { getSetting, setSetting } from '@/db/settings';
+import { onSyncResult } from '@/services/sync/events';
 
 const NAME_KEY = 'profile_name';
 const SHOP_KEY = 'shop_name';
@@ -37,16 +38,25 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let mounted = true;
-    void Promise.all([getSetting(NAME_KEY), getSetting(SHOP_KEY), getSetting(AVATAR_KEY)]).then(
-      ([name, shopName, avatar]) => {
-        if (!mounted) {
-          return;
+    const loadProfile = () => {
+      void Promise.all([getSetting(NAME_KEY), getSetting(SHOP_KEY), getSetting(AVATAR_KEY)]).then(
+        ([name, shopName, avatar]) => {
+          if (!mounted) {
+            return;
+          }
+          setProfile({ name: name ?? '', shopName: shopName ?? '', avatar: avatar ?? '' });
         }
-        setProfile({ name: name ?? '', shopName: shopName ?? '', avatar: avatar ?? '' });
+      );
+    };
+    loadProfile();
+    const unsubscribe = onSyncResult((summary) => {
+      if (summary.pulled > 0 || summary.deleted > 0) {
+        loadProfile();
       }
-    );
+    });
     return () => {
       mounted = false;
+      unsubscribe();
     };
   }, []);
 

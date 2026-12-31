@@ -7,7 +7,9 @@
  * can only ever target the tables DailyKhata actually owns.
  */
 
+import { invalidateAllCaches } from '@/db/cache';
 import { getDatabase, nowIso } from '@/db/database';
+import { LOCAL_SETTINGS_USER_ID } from '@/db/settings';
 import { clearQueue, enqueueChange } from '@/db/sync/queue';
 import { uuid } from '@/utils/uuid';
 import { fetchAppMeta } from '@/services/app-meta';
@@ -247,14 +249,14 @@ async function sanitizeRowForTable(
 ): Promise<BackupRow | null> {
   const sanitized = { ...row };
 
-  // Owner is NOT NULL on every synced table — without a session fallback the
-  // row cannot be restored, so skip it instead of violating the constraint.
-  if ('user_id' in sanitized || table === 'settings') {
+  // Settings requires a non-null user_id locally; use '__local__' when signed
+  // out (claimed on sign-in). Other synced tables allow NULL user_id offline
+  // and get stamped with auth.uid() during push.
+  if (table === 'settings') {
     const owner = sanitizeUserId(sanitized.user_id, fallbackUserId);
-    if (owner === null) {
-      return null;
-    }
-    sanitized.user_id = owner;
+    sanitized.user_id = owner ?? LOCAL_SETTINGS_USER_ID;
+  } else if ('user_id' in sanitized) {
+    sanitized.user_id = sanitizeUserId(sanitized.user_id, fallbackUserId);
   }
 
   // 2. Table-specific FK sanitization
@@ -431,12 +433,13 @@ export async function restoreBackup(file: BackupFile): Promise<RestoreResult> {
       }
     });
 
+    invalidateAllCaches();
+
     const entries = (file.tables.transactions ?? []).length;
     const transfers = (file.tables.transfers ?? []).length;
     const parties = (file.tables.parties ?? []).length;
     const message =
-      `Backup restored — ${entries} entries, ${transfers} transfers, ${parties} parties.` +
-      (fallbackUserId === null ? ' Signed out: rows without an owner were skipped.' : '');
+      `Backup restored — ${entries} entries, ${transfers} transfers, ${parties} parties.`;
     return {
       restored: true,
       message,

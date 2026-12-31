@@ -17,7 +17,7 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 
-import { listPartyTransactionsAsc } from '@/db/party-repo';
+import { listPartyTransactionsAscBatch } from '@/db/party-repo';
 import type { LedgerRow, MonthReport, Party, PartyBalance, PartyTransaction, PartyType } from '@/types';
 import {
   formatDateTime,
@@ -900,6 +900,8 @@ interface PartyStatementPdfInput {
   type: PartyType;
   /** Kept for callers that pass it; the report is rebuilt from `ledger`. */
   balance?: number;
+  /** Opening balance of the party (used for metadata; opening entry lives in `ledger`). */
+  openingBalance?: number;
   ledger: PartyTransaction[];
   /** Which columns/rows to include; defaults to all on. */
   include?: StatementInclude;
@@ -907,17 +909,18 @@ interface PartyStatementPdfInput {
 
 /**
  * Convenience wrapper used by the party screen's quick "Share PDF" action.
- * Builds a full statement report from the party's in-memory ledger and renders
+ * Builds a full statement report from the party's ledger and renders
  * it with `buildStatementReportPdf` (all-time; `include` defaults to all on).
  */
 export async function buildPartyStatementPdf({
   name,
   phone,
   type,
+  openingBalance = 0,
   ledger,
   include = DEFAULT_STATEMENT_INCLUDE,
 }: PartyStatementPdfInput): Promise<Uint8Array> {
-  const party: Party = { id: 0, name, phone, type, openingBalance: 0 };
+  const party: Party = { id: 0, name, phone, type, openingBalance };
   const report = computeStatementReport(party, ledger);
   return buildStatementReportPdf(report, include);
 }
@@ -966,6 +969,8 @@ export async function buildCombinedPdf({ year, month, report, parties }: Combine
   r.newPage();
   drawBrandHeader(r, 'Khata Statements');
 
+  const ledgerByParty = await listPartyTransactionsAscBatch(parties.map((p) => p.id));
+
   const customers = parties.filter((p) => p.type === 'customer');
   const suppliers = parties.filter((p) => p.type === 'supplier');
 
@@ -973,14 +978,14 @@ export async function buildCombinedPdf({ year, month, report, parties }: Combine
     r.ensure(22);
     r.draw('Customers (They Owe You)', MARGIN, r.y, 12, r.bold, BRAND);
     r.y -= 18;
-    for (const party of customers) await renderPartyStatement(r, party);
+    for (const party of customers) renderPartyStatement(r, party, ledgerByParty.get(party.id) ?? []);
     r.y -= 4;
   }
   if (suppliers.length > 0) {
     r.ensure(22);
     r.draw('Suppliers (You Owe Them)', MARGIN, r.y, 12, r.bold, RED);
     r.y -= 18;
-    for (const party of suppliers) await renderPartyStatement(r, party);
+    for (const party of suppliers) renderPartyStatement(r, party, ledgerByParty.get(party.id) ?? []);
     r.y -= 4;
   }
   if (customers.length === 0 && suppliers.length === 0) {
@@ -992,8 +997,7 @@ export async function buildCombinedPdf({ year, month, report, parties }: Combine
 }
 
 /** Renders one party's compact statement for the combined PDF. */
-async function renderPartyStatement(r: Renderer, party: PartyBalance): Promise<void> {
-  const ledger = await listPartyTransactionsAsc(party.id);
+function renderPartyStatement(r: Renderer, party: PartyBalance, ledger: PartyTransaction[]): void {
   const report = computeStatementReport(party, ledger);
   const include: StatementInclude = { entryDetails: true, notes: true, runningBalance: true };
   const receivable = isPartyReceivable(party.type, party.balance);

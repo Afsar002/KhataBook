@@ -134,7 +134,7 @@ export function Fab() {
           { backgroundColor: theme.primary },
           pressed && styles.pressed,
         ]}>
-        <Plus size={30} color="#FFFFFF" strokeWidth={2.4} />
+        <Plus size={26} color={theme.onPrimary} strokeWidth={2.2} />
       </Pressable>
     </View>
   );
@@ -171,37 +171,37 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three,
-    minHeight: 56,
+    minHeight: 52,
     paddingHorizontal: Spacing.two,
-    borderRadius: Radius.chip,
+    borderRadius: Radius.input,
   },
   pressed: {
-    opacity: 0.6,
+    opacity: 0.7,
   },
   actionIcon: {
     width: 40,
     height: 40,
-    borderRadius: 12,
+    borderRadius: Radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
   actionLabel: {
     fontFamily: InterFonts.semibold,
-    fontSize: 17,
+    fontSize: 16,
   },
   fab: {
     position: 'absolute',
     right: Spacing.three,
     bottom: Spacing.three,
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.18,
     shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 5,
   },
 });

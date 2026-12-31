@@ -18,44 +18,50 @@ import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    text: '#111827',
-    textSecondary: '#6B7280',
-    background: '#F4F6F5',
-    backgroundElement: '#FFFFFF',
-    backgroundSelected: '#E6ECE8',
+    text: '#18181B',
+    textSecondary: '#52525B',
+    textMuted: '#71717A',
+    background: '#F6F5F2',
+    backgroundElement: '#EFEDE8',
+    backgroundSelected: '#E4E1DA',
     card: '#FFFFFF',
-    border: '#E3E7E4',
-    primary: '#16A34A',
-    income: '#16A34A',
-    expense: '#EF4444',
+    border: '#E2DFD7',
+    primary: '#15803D',
+    onPrimary: '#FFFFFF',
+    income: '#15803D',
+    expense: '#DC2626',
     danger: '#DC2626',
+    onDanger: '#FFFFFF',
     info: '#2563EB',
-    incomeSoft: '#E7F6EC',
-    expenseSoft: '#FDEBEC',
-    primarySoft: '#E7F6EC',
-    warning: '#F59E0B',
+    incomeSoft: '#E8F5EC',
+    expenseSoft: '#FDECEC',
+    primarySoft: '#E8F5EC',
+    warning: '#D97706',
     warningSoft: '#FEF3C7',
-    overlay: 'rgba(17, 24, 39, 0.45)',
+    overlay: 'rgba(24, 24, 27, 0.45)',
   },
   dark: {
-    text: '#F9FAFB',
-    textSecondary: '#9CA3AF',
-    background: '#0E1210',
-    backgroundElement: '#171C19',
-    backgroundSelected: '#232B26',
-    card: '#1A201C',
-    border: '#2A322C',
+    text: '#F4F4F0',
+    textSecondary: '#A1A1AA',
+    textMuted: '#71717A',
+    background: '#111210',
+    backgroundElement: '#232622',
+    backgroundSelected: '#2D312C',
+    card: '#191B18',
+    border: '#2E322C',
     primary: '#22C55E',
+    onPrimary: '#0B140E',
     income: '#22C55E',
     expense: '#F87171',
-    danger: '#F87171',
-    info: '#3B82F6',
-    incomeSoft: '#14301F',
-    expenseSoft: '#3B1B1D',
-    primarySoft: '#14301F',
+    danger: '#DC2626',
+    onDanger: '#FFFFFF',
+    info: '#60A5FA',
+    incomeSoft: '#14291C',
+    expenseSoft: '#331819',
+    primarySoft: '#14291C',
     warning: '#FBBF24',
-    warningSoft: '#3B2F0A',
-    overlay: 'rgba(0, 0, 0, 0.55)',
+    warningSoft: '#33280B',
+    overlay: 'rgba(0, 0, 0, 0.60)',
   },
 } as const;
 
@@ -106,19 +112,20 @@ export const Spacing = {
   seven: 64,
 } as const;
 
-/** Corner radii (docs: buttons 16px, cards rounded). */
+/** Corner radii (unified scale: 8 / 12 / 14 / 16 / pill). */
 export const Radius = {
-  button: 16,
+  sm: 8,
+  input: 12,
+  button: 14,
   card: 16,
   chip: 999,
-  input: 14,
 } as const;
 
-/** Animation duration in ms (docs: 200ms). */
-export const AnimationDuration = 200;
+/** Animation duration in ms (docs: 180-200ms). */
+export const AnimationDuration = 180;
 
-/** Minimum tappable area (docs: large buttons for elderly users). */
-export const MinTouchTarget = 56;
+/** Minimum tappable area (comfortable one-handed mobile targets). */
+export const MinTouchTarget = 48;
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MaxContentWidth = 800;

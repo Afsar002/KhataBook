@@ -4,8 +4,8 @@
  * Templates generate entries automatically on a schedule (daily/weekly/monthly).
  * Local-only table (never synced) — generated entries are synced individually.
  */
+import { getCachedRecurringTemplates, invalidateRecurringCache, setCachedRecurringTemplates } from '@/db/cache';
 import { getDatabase, nowIso } from '@/db/database';
-import { getCurrentUserId } from '@/services/supabase/auth';
 import { emitRecurringChanged } from '@/services/sync/events';
 import { uuid } from '@/utils/uuid';
 import type { SQLiteBindValue } from 'expo-sqlite';
@@ -49,16 +49,14 @@ export async function addRecurringTemplate(
   const db = getDatabase();
   const recordUuid = uuid();
   const now = nowIso();
-  const userId = getCurrentUserId();
 
   const result = await db.runAsync(
     `INSERT INTO recurring_templates (
-      uuid, user_id, template_type, type, amount, account_id, category_id, note,
+      uuid, template_type, type, amount, account_id, category_id, note,
       party_id, direction, frequency, day_of_week, day_of_month,
       start_date, end_date, is_active, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     recordUuid,
-    userId,
     template.templateType,
     template.type ?? null,
     template.amount,
@@ -77,6 +75,7 @@ export async function addRecurringTemplate(
     now
   );
 
+  invalidateRecurringCache();
   emitRecurringChanged();
   return result.lastInsertRowId;
 }
@@ -130,6 +129,7 @@ export async function updateRecurringTemplate(
     `UPDATE recurring_templates SET ${fields.join(', ')} WHERE id = ?`,
     ...values
   );
+  invalidateRecurringCache();
   // Templates are local-only (never synced) — notify reminder schedulers,
   // not the sync engine's remote-wake bus.
   emitRecurringChanged();
@@ -138,6 +138,7 @@ export async function updateRecurringTemplate(
 export async function deleteRecurringTemplate(id: number): Promise<void> {
   const db = getDatabase();
   await db.runAsync('DELETE FROM recurring_templates WHERE id = ?', id);
+  invalidateRecurringCache();
   emitRecurringChanged();
 }
 
@@ -162,6 +163,10 @@ export async function getRecurringTemplateByUuid(uuid: string): Promise<Recurrin
 export async function listRecurringTemplates(
   activeOnly = true
 ): Promise<RecurringTemplate[]> {
+  const cached = getCachedRecurringTemplates(activeOnly);
+  if (cached) {
+    return cached;
+  }
   const db = getDatabase();
   let query = 'SELECT * FROM recurring_templates';
   if (activeOnly) {
@@ -169,7 +174,9 @@ export async function listRecurringTemplates(
   }
   query += ' ORDER BY template_type, created_at DESC';
   const rows = await db.getAllAsync<Record<string, unknown>>(query);
-  return rows.map(mapRow);
+  const mapped = rows.map(mapRow);
+  setCachedRecurringTemplates(activeOnly, mapped);
+  return mapped;
 }
 
 export async function listActiveRecurringTemplatesForDate(
@@ -213,4 +220,5 @@ export async function updateLastGeneratedDate(
     nowIso(),
     id
   );
+  invalidateRecurringCache();
 }

@@ -7,6 +7,7 @@ import * as XLSX from 'xlsx';
 import type { LedgerRow, PartyDirection, PartyTransaction, PartyType } from '@/types';
 import { PARTY_ACTIONS, actionForDirection } from '@/utils/party';
 import { formatINR } from '@/utils/format';
+import { compareLedgerChronological } from '@/utils/report-ledger';
 
 /**
  * Creates a workbook with common styles applied.
@@ -44,43 +45,8 @@ function addSheet(
     }));
   }
 
-  // Style header row
-  const headerRange = XLSX.utils.decode_range(ws['!ref'] || 'A1');
-  for (let C = headerRange.s.c; C <= headerRange.e.c; C++) {
-    const cellRef = XLSX.utils.encode_cell({ r: 0, c: C });
-    if (ws[cellRef]) {
-      ws[cellRef].s = {
-        font: { bold: true, color: { rgb: 'FFFFFF' } },
-        fill: { fgColor: { rgb: '16A34A' } },
-        alignment: { horizontal: 'center', vertical: 'center' },
-        border: {
-          top: { style: 'thin', color: { rgb: '16A34A' } },
-          bottom: { style: 'thin', color: { rgb: '16A34A' } },
-          left: { style: 'thin', color: { rgb: '16A34A' } },
-          right: { style: 'thin', color: { rgb: '16A34A' } },
-        },
-      };
-    }
-  }
-
-  // Style data rows
-  for (let R = 1; R <= headerRange.e.r; R++) {
-    for (let C = headerRange.s.c; C <= headerRange.e.c; C++) {
-      const cellRef = XLSX.utils.encode_cell({ r: R, c: C });
-      if (ws[cellRef]) {
-        ws[cellRef].s = {
-          border: {
-            top: { style: 'thin', color: { rgb: 'E3E7E4' } },
-            bottom: { style: 'thin', color: { rgb: 'E3E7E4' } },
-            left: { style: 'thin', color: { rgb: 'E3E7E4' } },
-            right: { style: 'thin', color: { rgb: 'E3E7E4' } },
-          },
-          alignment: { vertical: 'center' },
-        };
-      }
-    }
-  }
-
+  // Note: SheetJS Community Edition (xlsx@0.18.5) ignores cell `.s` style
+  // objects on write, so no dead style objects are attached here.
   XLSX.utils.book_append_sheet(wb, ws, name);
   return wb;
 }
@@ -134,24 +100,25 @@ export function partyStatementToExcel(
 export function transactionsToExcel(entries: LedgerRow[], openingBalance: number): XLSX.WorkBook {
   const wb = createWorkbook();
 
-  // Oldest → newest so the running balance builds chronologically.
-  const chronological = [...entries].reverse();
+  // Sort strictly chronologically (oldest → newest) so running balance builds forward.
+  const chronological = [...entries].sort(compareLedgerChronological);
 
-  let totalIncome = 0;
-  let totalExpense = 0;
-  let running = openingBalance;
+  let totalIncomePaise = 0;
+  let totalExpensePaise = 0;
+  let runningPaise = Math.round(openingBalance * 100);
 
   // Transactions sheet rows: Date | Type | Note | Category | Account | Amount | Balance
   const txnData: (string | number)[][] = [];
 
   // Opening Balance carry-forward row at the top.
-  txnData.push(['', 'Opening Balance', '', '', '', openingBalance, running]);
+  txnData.push(['', 'Opening Balance', '', '', '', openingBalance, runningPaise / 100]);
 
   for (const e of chronological) {
     let type = '';
     let amount = 0;
     let category = '';
     let account = '';
+    const amtPaise = Math.round(e.amount * 100);
 
     if (e.entryKind === 'opening') {
       type = 'Opening Balance';
@@ -163,40 +130,46 @@ export function transactionsToExcel(entries: LedgerRow[], openingBalance: number
       type = 'Transfer';
       amount = e.amount;
       category = `${e.fromAccountName ?? ''} → ${e.toAccountName ?? ''}`;
-      // Transfers net to zero for total cash in hand.
+      // Transfers net to zero for total balance.
     } else if (e.kind === 'income') {
       type = 'Income';
       amount = e.amount;
-      totalIncome += e.amount;
+      totalIncomePaise += amtPaise;
       category = e.categoryName ?? '';
       account = e.accountName ?? '';
-      running += e.amount;
+      runningPaise += amtPaise;
     } else {
       type = 'Expense';
       amount = -e.amount;
-      totalExpense += e.amount;
+      totalExpensePaise += amtPaise;
       category = e.categoryName ?? '';
       account = e.accountName ?? '';
-      running -= e.amount;
+      runningPaise -= amtPaise;
     }
 
-    txnData.push([e.date, type, e.note, category, account, amount, running]);
+    txnData.push([e.date, type, e.note, category, account, amount, runningPaise / 100]);
   }
 
-  const closingBalance = running;
+  const totalIncome = totalIncomePaise / 100;
+  const totalExpense = totalExpensePaise / 100;
+  const net = (totalIncomePaise - totalExpensePaise) / 100;
+  const closingBalance = runningPaise / 100;
 
   // Summary sheet
   const summaryData = [
     ['Opening Balance', formatINR(openingBalance)],
     ['Total Income', formatINR(totalIncome)],
     ['Total Expense', formatINR(totalExpense)],
+    ['Net (Income - Expense)', formatINR(net)],
     ['Closing Balance', formatINR(closingBalance)],
   ];
   addSheet(wb, 'Summary', ['Field', 'Value'], summaryData, [25, 25]);
 
   // Transactions sheet
-  txnData.push(['', 'Totals', '', '', '', totalIncome, closingBalance]);
-  addSheet(wb, 'Transactions', ['Date', 'Type', 'Note', 'Category', 'Account', 'Amount', 'Balance'], txnData, [12, 16, 30, 20, 20, 16, 16]);
+  txnData.push(['', 'Total Income', '', '', '', totalIncome, '']);
+  txnData.push(['', 'Total Expense', '', '', '', -totalExpense, '']);
+  txnData.push(['', 'Net (Income - Expense)', '', '', '', net, closingBalance]);
+  addSheet(wb, 'Transactions', ['Date', 'Type', 'Note', 'Category', 'Account', 'Amount', 'Balance'], txnData, [12, 22, 30, 20, 20, 16, 16]);
 
   return wb;
 }
@@ -252,7 +225,8 @@ export function monthlyReportToExcel(
  * Save workbook to Uint8Array for sharing.
  */
 export async function saveWorkbook(wb: XLSX.WorkBook): Promise<Uint8Array> {
-  return XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
+  const buffer = XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
+  return new Uint8Array(buffer);
 }
 
 // Helper functions

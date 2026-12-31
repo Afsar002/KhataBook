@@ -13,7 +13,7 @@ import { DayLedgerView } from '@/components/day-ledger-view';
 import { feedback } from '@/components/feedback';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import {
   editRouteForLedgerRow,
   getDayLedgerSummary,
@@ -130,6 +130,7 @@ const styles = StyleSheet.create({
   helpButton: {
     width: 44,
     height: 44,
+    borderRadius: Radius.input,
     alignItems: 'center',
     justifyContent: 'center',
   },

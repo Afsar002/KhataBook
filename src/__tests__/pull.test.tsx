@@ -15,6 +15,7 @@ const mockDb = {
 
 jest.mock('@/db/database', () => ({
   getDatabase: jest.fn(),
+  nowIso: jest.fn(() => '2026-01-01T00:00:00.000Z'),
 }));
 
 jest.mock('@/db/sync/meta', () => ({
@@ -94,7 +95,7 @@ describe('pullRemoteChanges conflict detection', () => {
   it('counts and logs a conflict when a queued local change is overwritten', async () => {
     const { getPendingChanges } = require('@/db/sync/queue');
     getPendingChanges.mockResolvedValue([queuedOp]);
-    mockDb.getFirstAsync.mockResolvedValue({ id: 5, updated_at: '2026-01-01T00:00:00.000Z' });
+    mockDb.getAllAsync.mockResolvedValue([{ id: 5, uuid: 'uuid-account-1', updated_at: '2026-01-01T00:00:00.000Z' }]);
 
     const result = await pullRemoteChanges(makeSupabase([remoteRow()]) as never, 'user-1');
 
@@ -105,7 +106,7 @@ describe('pullRemoteChanges conflict detection', () => {
   });
 
   it('does not count a conflict when nothing is queued', async () => {
-    mockDb.getFirstAsync.mockResolvedValue({ id: 5, updated_at: '2026-01-01T00:00:00.000Z' });
+    mockDb.getAllAsync.mockResolvedValue([{ id: 5, uuid: 'uuid-account-1', updated_at: '2026-01-01T00:00:00.000Z' }]);
 
     const result = await pullRemoteChanges(makeSupabase([remoteRow()]) as never, 'user-1');
 
@@ -118,7 +119,7 @@ describe('pullRemoteChanges conflict detection', () => {
   it('counts a conflict when a tombstone deletes a queued local row', async () => {
     const { getPendingChanges } = require('@/db/sync/queue');
     getPendingChanges.mockResolvedValue([queuedOp]);
-    mockDb.getFirstAsync.mockResolvedValue({ id: 5, updated_at: '2026-01-01T00:00:00.000Z' });
+    mockDb.getAllAsync.mockResolvedValue([{ id: 5, uuid: 'uuid-account-1', updated_at: '2026-01-01T00:00:00.000Z' }]);
 
     const result = await pullRemoteChanges(
       makeSupabase([remoteRow({ deleted_at: '2026-01-02T00:00:00.000Z' })]) as never,
@@ -130,12 +131,27 @@ describe('pullRemoteChanges conflict detection', () => {
   });
 
   it('skips rows where the local change is newer (local wins)', async () => {
-    mockDb.getFirstAsync.mockResolvedValue({ id: 5, updated_at: '2026-01-03T00:00:00.000Z' });
+    mockDb.getAllAsync.mockResolvedValue([{ id: 5, uuid: 'uuid-account-1', updated_at: '2026-01-03T00:00:00.000Z' }]);
 
     const result = await pullRemoteChanges(makeSupabase([remoteRow()]) as never, 'user-1');
 
     expect(result.skipped).toBe(1);
     expect(result.conflicts).toBe(0);
     expect(result.updated).toBe(0);
+  });
+
+  it('compares LWW timestamps numerically across Z and +00:00 formats', async () => {
+    // Local is 10:00:00.000Z; remote is 10:00:00.500+00:00 (newer).
+    // Raw string comparison would compare '.' (0x2E) vs '.' (0x2E) or '+' (0x2B)
+    // when fractional seconds are omitted; Date.parse handles both accurately.
+    mockDb.getAllAsync.mockResolvedValue([{ id: 5, uuid: 'uuid-account-1', updated_at: '2026-01-02T00:00:00.000Z' }]);
+
+    const result = await pullRemoteChanges(
+      makeSupabase([remoteRow({ updated_at: '2026-01-02T00:00:01+00:00' })]) as never,
+      'user-1'
+    );
+
+    expect(result.updated).toBe(1);
+    expect(result.skipped).toBe(0);
   });
 });

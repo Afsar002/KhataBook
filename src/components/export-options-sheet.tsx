@@ -119,7 +119,7 @@ export function ExportOptionsSheet<K extends ExportOptionKey = string>({
                       { borderColor: theme.border },
                       on && { backgroundColor: theme.primary, borderColor: theme.primary },
                     ]}>
-                    {on ? <Check size={16} color={theme.background} strokeWidth={3} /> : null}
+                    {on ? <Check size={16} color={theme.onPrimary} strokeWidth={2.5} /> : null}
                   </View>
                   <View style={styles.optionText}>
                     <ThemedText style={styles.optionLabel}>{option.label}</ThemedText>
@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.one,
   },
   title: {
-    fontFamily: InterFonts.bold,
+    fontFamily: InterFonts.semibold,
     fontSize: 20,
     lineHeight: 26,
     textAlign: 'center',
@@ -193,6 +193,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three,
+    minHeight: 52,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
     borderRadius: Radius.input,

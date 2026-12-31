@@ -50,7 +50,7 @@ export function FitText({ fontSize, minFontSize, children, style, ...rest }: Fit
         adjustsFontSizeToFit
         minimumFontScale={minSize / fontSize}
         maxFontSizeMultiplier={MAX_FONT_SCALE}
-        style={[style, { fontSize: fittedSize }]}
+        style={[styles.text, style, { fontSize: fittedSize }]}
         {...rest}>
         {children}
       </Text>
@@ -61,5 +61,8 @@ export function FitText({ fontSize, minFontSize, children, style, ...rest }: Fit
 const styles = StyleSheet.create({
   wrapper: {
     alignSelf: 'stretch',
+  },
+  text: {
+    fontVariant: ['tabular-nums'],
   },
 });

@@ -20,7 +20,7 @@ import { ScreenHeader } from '@/components/screen-header';
 import { Segment } from '@/components/segment';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import {
   addCategory,
   deleteCategory,
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   rowIcon: {
     width: 40,
     height: 40,
-    borderRadius: 12,
+    borderRadius: Radius.input,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -196,7 +196,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   rowButton: {
-    padding: Spacing.one,
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   form: {
     gap: Spacing.three,

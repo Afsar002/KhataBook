@@ -97,7 +97,7 @@ export function HistoryFilters({ filters, onChange, accounts, categories }: Hist
         <ThemedText type="default">Advanced Filters</ThemedText>
         {count > 0 ? (
           <View style={[styles.badge, { backgroundColor: theme.primary }]}>
-            <ThemedText type="small" style={styles.badgeText}>
+            <ThemedText type="small" style={[styles.badgeText, { color: theme.onPrimary }]}>
               {count}
             </ThemedText>
           </View>
@@ -227,6 +227,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.two,
+    minHeight: 44,
   },
   badge: {
     minWidth: 22,
@@ -237,8 +238,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.one,
   },
   badgeText: {
-    color: '#FFFFFF',
     fontSize: 12,
+    fontVariant: ['tabular-nums'],
   },
   body: {
     gap: Spacing.two,

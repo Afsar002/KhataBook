@@ -57,7 +57,7 @@ export default function KhataScreen() {
               { backgroundColor: theme.primary },
               pressed && styles.pressed,
             ]}>
-            <Plus size={24} color="#FFFFFF" />
+            <Plus size={24} color={theme.onPrimary} strokeWidth={2.2} />
           </Pressable>
         </View>
 

@@ -22,7 +22,7 @@ import type {
   PartyTransaction,
   PartyType,
 } from '@/types';
-import { monthBounds, nowTime } from '@/utils/format';
+import { monthBounds, nowTime, todayISODate } from '@/utils/format';
 import { likeParam, SEARCH_LIMIT } from '@/utils/search';
 import { calculateKhataSummary } from '@/utils/balance';
 import { safeParseAttachments } from '@/utils/attachments';
@@ -63,7 +63,7 @@ export async function addParty(party: NewParty): Promise<number> {
     // Opening Balance is the very first ledger entry.
     if (openingBalance !== 0) {
       const entryUuid = uuid();
-      const openingDate = now.slice(0, 10);
+      const openingDate = todayISODate();
       // Customer opening balance = they owe us → 'out'. Supplier = we owe them → 'in'.
       const direction = party.type === 'customer' ? 'out' : 'in';
       await db.runAsync(
@@ -142,7 +142,7 @@ export async function updateParty(
       } else {
         const entryUuid = uuid();
         const now = nowIso();
-        const openingDate = now.slice(0, 10);
+        const openingDate = todayISODate();
         const userId = getCurrentUserId();
         await db.runAsync(
           `INSERT INTO party_transactions
@@ -539,6 +539,41 @@ export async function listPartyTransactionsAsc(partyId: number): Promise<PartyTr
     partyId
   );
   return raw.map(toPartyTransactionRow);
+}
+
+/**
+ * Batch-loads oldest-first khata entries for multiple parties in a single
+ * `IN (...)` query, avoiding N+1 queries when building combined statements.
+ */
+export async function listPartyTransactionsAscBatch(
+  partyIds: number[]
+): Promise<Map<number, PartyTransaction[]>> {
+  const byParty = new Map<number, PartyTransaction[]>();
+  if (partyIds.length === 0) {
+    return byParty;
+  }
+  const db = getDatabase();
+  const placeholders = partyIds.map(() => '?').join(', ');
+  const raw = await db.getAllAsync<PartyTransactionRaw>(
+    `
+    SELECT id, party_id AS partyId, direction, amount, note, date, time, created_at AS createdAt, kind,
+           attachments AS attachmentsRaw
+    FROM party_transactions
+    WHERE party_id IN (${placeholders})
+    ORDER BY party_id ASC, date ASC, id ASC
+    `,
+    ...partyIds
+  );
+  for (const row of raw) {
+    const mapped = toPartyTransactionRow(row);
+    let list = byParty.get(mapped.partyId);
+    if (!list) {
+      list = [];
+      byParty.set(mapped.partyId, list);
+    }
+    list.push(mapped);
+  }
+  return byParty;
 }
 
 /**

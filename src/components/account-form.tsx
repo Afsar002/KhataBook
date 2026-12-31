@@ -60,7 +60,7 @@ export function AccountForm() {
       </Card>
 
       <Card>
-        <ThemedText type="small" themeColor="textSecondary" style={styles.fieldLabel}>
+        <ThemedText type="smallBold" themeColor="textSecondary" style={styles.fieldLabel}>
           Account type
         </ThemedText>
         <Segment

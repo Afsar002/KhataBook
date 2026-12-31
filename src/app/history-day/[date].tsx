@@ -38,17 +38,22 @@ export default function HistoryDayScreen() {
       let mounted = true;
       setLoading(true);
       void (async () => {
-        const [summary, rows] = await Promise.all([
-          getDayLedgerSummary(date),
-          listLedgerRange(date, date),
-        ]);
-        if (!mounted) {
-          return;
+        try {
+          const [summary, rows] = await Promise.all([
+            getDayLedgerSummary(date),
+            listLedgerRange(date, date),
+          ]);
+          if (!mounted) {
+            return;
+          }
+          setSummary(summary);
+          const dayRows = rows.filter((row) => row.kind !== 'transfer');
+          setEntries(await withDayRunningBalance(date, dayRows));
+        } finally {
+          if (mounted) {
+            setLoading(false);
+          }
         }
-        setSummary(summary);
-        const dayRows = rows.filter((row) => row.kind !== 'transfer');
-        setEntries(await withDayRunningBalance(date, dayRows));
-        setLoading(false);
       })();
       return () => {
         mounted = false;
@@ -78,7 +83,8 @@ export default function HistoryDayScreen() {
               }
               accessibilityRole="button"
               accessibilityLabel="Help"
-              hitSlop={8}>
+              hitSlop={4}
+              style={styles.helpButton}>
               <CircleHelp size={22} color={theme.text} />
             </Pressable>
           }
@@ -117,6 +123,12 @@ const styles = StyleSheet.create({
   },
   loading: {
     flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  helpButton: {
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },

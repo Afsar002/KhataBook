@@ -73,10 +73,10 @@ describe('Button', () => {
       const { getByRole, unmount } = render(<Button size={size}>x</Button>);
       const style = pressableStyle(getByRole('button'));
       if (size === 'icon') {
-        expect(style.width).toBe(56);
-        expect(style.height).toBe(56);
+        expect(style.width).toBe(48);
+        expect(style.height).toBe(48);
       } else {
-        expect(style.minHeight).toBe(56);
+        expect(style.minHeight).toBe(48);
       }
       unmount();
     }
@@ -154,6 +154,6 @@ describe('Button', () => {
       warning: '#F59E0B',
       warningSoft: '#FEF3C7',
       overlay: 'rgba(17, 24, 39, 0.45)',
-    }).borderRadius).toBe(16);
+    }).borderRadius).toBe(14);
   });
 });

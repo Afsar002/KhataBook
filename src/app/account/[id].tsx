@@ -14,7 +14,7 @@ import { ScreenHeader } from '@/components/screen-header';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { TransactionItem } from '@/components/transaction-item';
-import { Spacing } from '@/constants/theme';
+import { InterFonts, Spacing } from '@/constants/theme';
 import { useAccount } from '@/hooks/use-account';
 import { useAccounts } from '@/hooks/use-accounts';
 import { useTheme } from '@/hooks/use-theme';
@@ -72,8 +72,10 @@ export default function AccountDetailScreen() {
   if (!account) {
     return (
       <Screen>
-        <ThemedText type="subtitle">Account</ThemedText>
-        <EmptyState type="account" title="Account not found" message="It may have been deleted." />
+        <ScreenHeader title="Account" />
+        <Card>
+          <EmptyState type="account" title="Account not found" message="It may have been deleted." />
+        </Card>
       </Screen>
     );
   }
@@ -135,7 +137,7 @@ export default function AccountDetailScreen() {
       </Card>
 
       {editing && (
-        <Card>
+        <Card style={styles.editCard}>
           <TextField
             label="Account name"
             value={editName}
@@ -153,11 +155,13 @@ export default function AccountDetailScreen() {
       </ThemedText>
 
       {ledger.length === 0 ? (
-        <EmptyState
-          type="entries"
-          title="No entries yet"
-          message="Income, expense and transfers to this account will appear here."
-        />
+        <Card>
+          <EmptyState
+            type="entries"
+            title="No entries yet"
+            message="Income, expense and transfers to this account will appear here."
+          />
+        </Card>
       ) : (
         <Card pad={false}>
           {ledger.map((row) => (
@@ -182,9 +186,12 @@ export default function AccountDetailScreen() {
 
 const styles = StyleSheet.create({
   balance: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: InterFonts.semibold,
     fontSize: 34,
     marginTop: Spacing.one,
+  },
+  editCard: {
+    gap: Spacing.two,
   },
   actions: {
     flexDirection: 'row',

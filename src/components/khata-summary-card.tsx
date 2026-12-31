@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { Card } from '@/components/card';
 import { FitText } from '@/components/fit-text';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { InterFonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { KhataSummary } from '@/types';
 import { formatINR } from '@/utils/format';
@@ -60,7 +60,7 @@ function SummaryColumn({
 }) {
   return (
     <View style={styles.column}>
-      <Icon size={20} color={color} strokeWidth={2.2} />
+      <Icon size={20} color={color} strokeWidth={2} />
       <ThemedText
         type="small"
         themeColor="textSecondary"
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   },
   amount: {
     fontSize: 16,
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: InterFonts.semibold,
     textAlign: 'center',
   },
 });

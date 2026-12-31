@@ -16,8 +16,8 @@ import * as Network from 'expo-network';
 import { APP_VERSION } from '@/constants/app';
 import { purgeAuditLog } from '@/db/audit-log-repo';
 import { nowIso } from '@/db/database';
-import { getSetting, setSetting } from '@/db/settings';
-import { clearQueue, countFailed, countPending, purgeParked } from '@/db/sync/queue';
+import { claimLocalSettings, getSetting, setSetting } from '@/db/settings';
+import { clearQueue, countFailed, countPending, purgeParked, retryAll } from '@/db/sync/queue';
 import { recordDeviceSync } from '@/db/sync/device-repo';
 import {
   CURRENT_USER_KEY,
@@ -261,6 +261,9 @@ export async function syncNow(
   getClient: () => SupabaseClient | null = getSupabaseClient
 ): Promise<SyncResult | null> {
   clearDebounce();
+  if (source === 'manual') {
+    await retryAll();
+  }
   return runSync(source, getClient);
 }
 
@@ -595,6 +598,7 @@ export async function onAuthChanged(
       await clearQueue();
     }
     await setMeta(CURRENT_USER_KEY, session.user.id);
+    await claimLocalSettings(session.user.id);
 
     // Listen for changes made on other devices while signed in.
     console.log('[Sync Engine] Auth changed - starting realtime...');

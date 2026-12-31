@@ -1,4 +1,5 @@
 /** Category queries and CRUD (add / rename / delete). */
+import { getCachedCategories, invalidateCategoriesCache, setCachedCategories } from '@/db/cache';
 import { getDatabase, nowIso } from '@/db/database';
 import { enqueueChange } from '@/db/sync/queue';
 import { getCurrentUserId } from '@/services/supabase/auth';
@@ -12,24 +13,21 @@ export interface NewCategory {
 }
 
 export async function listCategories(type?: TransactionType): Promise<Category[]> {
-  const db = getDatabase();
-  if (type) {
-    return db.getAllAsync<Category>(
-      'SELECT id, name, type, icon, sort_order AS sortOrder FROM categories WHERE type = ? ORDER BY sort_order, id',
-      type
-    );
+  const cached = getCachedCategories();
+  if (cached) {
+    return type ? cached.filter((c) => c.type === type) : cached;
   }
-  return db.getAllAsync<Category>(
+  const db = getDatabase();
+  const all = await db.getAllAsync<Category>(
     'SELECT id, name, type, icon, sort_order AS sortOrder FROM categories ORDER BY type, sort_order, id'
   );
+  setCachedCategories(all);
+  return type ? all.filter((c) => c.type === type) : all;
 }
 
 /** All categories (income + expense), for the management screen. */
 export async function listAllCategories(): Promise<Category[]> {
-  const db = getDatabase();
-  return db.getAllAsync<Category>(
-    'SELECT id, name, type, icon, sort_order AS sortOrder FROM categories ORDER BY type, sort_order, id'
-  );
+  return listCategories();
 }
 
 export async function addCategory(input: NewCategory): Promise<number> {
@@ -59,6 +57,7 @@ export async function addCategory(input: NewCategory): Promise<number> {
     categoryId = result.lastInsertRowId;
     await enqueueChange(db, 'categories', recordUuid, 'insert', { name, type: input.type, icon: input.icon });
   });
+  invalidateCategoriesCache();
   return categoryId;
 }
 
@@ -84,6 +83,7 @@ export async function updateCategory(
       await enqueueChange(db, 'categories', row.uuid, 'update', { name, icon: input.icon });
     }
   });
+  invalidateCategoriesCache();
 }
 
 /**
@@ -102,4 +102,5 @@ export async function deleteCategory(id: number): Promise<void> {
       await enqueueChange(db, 'categories', row.uuid, 'delete');
     }
   });
+  invalidateCategoriesCache();
 }

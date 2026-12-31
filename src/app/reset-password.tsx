@@ -17,7 +17,7 @@ import { LargeButton } from '@/components/large-button';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/auth-context';
 import { useTheme } from '@/hooks/use-theme';
 import { getSupabaseClient } from '@/services/supabase/client';
@@ -142,7 +142,7 @@ export default function ResetPasswordScreen() {
         <Card>
           <View style={styles.doneRow}>
             <ShieldCheck size={22} color={theme.primary} />
-            <ThemedText type="default">Password updated ✓</ThemedText>
+            <ThemedText type="default">Password updated</ThemedText>
           </View>
           <ThemedText type="small" themeColor="textSecondary">
             You can now sign in with your new password.
@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
   },
   heroIcon: {
     padding: Spacing.three,
-    borderRadius: 16,
+    borderRadius: Radius.card,
   },
   heroText: {
     textAlign: 'center',
@@ -205,6 +205,8 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   backRow: {
+    minHeight: 44,
+    justifyContent: 'center',
     alignItems: 'center',
     paddingVertical: Spacing.one,
   },

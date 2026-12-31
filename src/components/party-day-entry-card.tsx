@@ -12,7 +12,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { ThemedText } from '@/components/themed-text';
-import { InterFonts, Spacing } from '@/constants/theme';
+import { InterFonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatINR, formatISOToDisplay, formatTimeOfDay } from '@/utils/format';
 
@@ -125,17 +125,7 @@ export function PartyDayEntryCard({
 }
 
 const styles = StyleSheet.create({
-  // A soft shadow lifts each entry card off the background — the hairline
-  // border alone reads too faint against `theme.background`. No overflow:hidden
-  // (it would clip the iOS shadow); the cells paint no background so nothing
-  // pokes past the rounded corners.
-  card: {
-    shadowColor: '#000',
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
-  },
+  card: {},
   pressable: {
     flex: 1,
   },
@@ -177,7 +167,7 @@ const styles = StyleSheet.create({
   time: {
     fontFamily: InterFonts.medium,
     fontSize: 12,
-    color: 'rgb(14,15,14)',
+    fontVariant: ['tabular-nums'],
   },
   timeWrap: {
     flexDirection: 'row',
@@ -192,11 +182,11 @@ const styles = StyleSheet.create({
   date: {
     fontFamily: InterFonts.medium,
     fontSize: 12,
-    color: 'rgb(14, 15, 14)',
+    fontVariant: ['tabular-nums'],
     marginBottom: 1,
   },
   balancePill: {
-    borderRadius: 8,
+    borderRadius: Radius.sm,
     paddingHorizontal: Spacing.two,
     paddingVertical: Spacing.half,
     marginTop: Spacing.half,
@@ -205,10 +195,12 @@ const styles = StyleSheet.create({
   balanceText: {
     fontSize: 11,
     lineHeight: 14,
+    fontVariant: ['tabular-nums'],
   },
   amount: {
     fontFamily: InterFonts.semibold,
     fontSize: 15,
+    fontVariant: ['tabular-nums'],
   },
   giveAmount: {
     textAlign: 'center',

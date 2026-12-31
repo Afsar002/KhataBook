@@ -305,13 +305,23 @@ const SCHEMA_TABLES = `
  */
 const SCHEMA_INDEXES = `
   CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions(date);
+  CREATE INDEX IF NOT EXISTS idx_transactions_date_id_desc ON transactions(date DESC, id DESC);
   CREATE INDEX IF NOT EXISTS idx_transactions_account_date ON transactions(account_id, date);
+  CREATE INDEX IF NOT EXISTS idx_transactions_type_date ON transactions(type, date);
+  CREATE INDEX IF NOT EXISTS idx_transactions_category_id ON transactions(category_id);
   CREATE INDEX IF NOT EXISTS idx_transfers_date ON transfers(date);
+  CREATE INDEX IF NOT EXISTS idx_transfers_date_id_desc ON transfers(date DESC, id DESC);
   CREATE INDEX IF NOT EXISTS idx_transfers_from ON transfers(from_account_id, date);
   CREATE INDEX IF NOT EXISTS idx_transfers_to ON transfers(to_account_id, date);
   CREATE INDEX IF NOT EXISTS idx_party_transactions_party ON party_transactions(party_id, date);
+  CREATE INDEX IF NOT EXISTS idx_party_transactions_party_date_id ON party_transactions(party_id, date DESC, id DESC);
+  CREATE INDEX IF NOT EXISTS idx_party_transactions_date ON party_transactions(date);
+  CREATE INDEX IF NOT EXISTS idx_parties_type_name ON parties(type, name);
+  CREATE INDEX IF NOT EXISTS idx_accounts_sort ON accounts(sort_order, id);
+  CREATE INDEX IF NOT EXISTS idx_categories_type_sort ON categories(type, sort_order, id);
   ${UUID_INDEXES}
   CREATE INDEX IF NOT EXISTS idx_sync_queue_created ON sync_queue(created_at);
+  CREATE INDEX IF NOT EXISTS idx_sync_queue_status_created ON sync_queue(status, created_at, id);
   CREATE INDEX IF NOT EXISTS idx_sync_history_created ON sync_history(created_at);
   CREATE INDEX IF NOT EXISTS idx_sync_devices_last_sync ON sync_devices(last_sync_at DESC);
 `;

@@ -1,10 +1,12 @@
 /** Account queries. */
+import { getCachedAccounts, invalidateAccountsCache, setCachedAccounts } from '@/db/cache';
 import { getDatabase, nowIso } from '@/db/database';
 import { ACCOUNT_BASE, FTS_TABLE, ftsMatchQuery, isFtsEnabled } from '@/db/search-index';
 import { enqueueChange } from '@/db/sync/queue';
 import { getCurrentUserId } from '@/services/supabase/auth';
 import type { Account, AccountBalance, AccountType } from '@/types';
 import { likeParam, SEARCH_LIMIT } from '@/utils/search';
+import { todayISODate } from '@/utils/format';
 import { uuid } from '@/utils/uuid';
 
 export interface NewAccount {
@@ -14,10 +16,16 @@ export interface NewAccount {
 }
 
 export async function listAccounts(): Promise<Account[]> {
+  const cached = getCachedAccounts();
+  if (cached) {
+    return cached;
+  }
   const db = getDatabase();
-  return db.getAllAsync<Account>(
+  const rows = await db.getAllAsync<Account>(
     'SELECT id, name, type, opening_balance AS openingBalance, sort_order AS sortOrder FROM accounts ORDER BY sort_order, id'
   );
+  setCachedAccounts(rows);
+  return rows;
 }
 
 /**
@@ -167,7 +175,7 @@ export async function addAccount(input: NewAccount): Promise<number> {
     // Opening Balance is the very first ledger entry.
     if (openingBalance !== 0) {
       const entryUuid = uuid();
-      const openingDate = now.slice(0, 10);
+      const openingDate = todayISODate();
       await db.runAsync(
         `INSERT INTO transactions
           (uuid, user_id, updated_at, type, amount, account_id, category_id, note, date, kind, created_at)
@@ -182,9 +190,10 @@ export async function addAccount(input: NewAccount): Promise<number> {
       );
       await enqueueChange(db, 'transactions', entryUuid, 'insert', { type: 'income', amount: openingBalance, kind: 'opening' });
     }
+    await enqueueChange(db, 'accounts', recordUuid, 'insert', { name: input.name.trim(), type: input.type });
   });
 
-  await enqueueChange(db, 'accounts', recordUuid, 'insert', { name: input.name.trim(), type: input.type });
+  invalidateAccountsCache();
   return accountId;
 }
 
@@ -206,6 +215,7 @@ export async function renameAccount(id: number, name: string): Promise<void> {
       await enqueueChange(db, 'accounts', row.uuid, 'update');
     }
   });
+  invalidateAccountsCache();
 }
 
 /** Deletes an account, but only when it has no entries (income/expense/transfers). */
@@ -233,5 +243,6 @@ export async function deleteAccount(id: number): Promise<boolean> {
       await enqueueChange(db, 'accounts', row.uuid, 'delete');
     }
   });
+  invalidateAccountsCache();
   return true;
 }

@@ -9,6 +9,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { invalidateTableCache } from '@/db/cache';
 import { getDatabase } from '@/db/database';
 import { addConflictRecord } from '@/db/sync/conflict-repo';
 import { addSyncEvent } from '@/db/sync/history-repo';
@@ -90,6 +91,20 @@ function toLocalRow(
 
 /** Page size for one pull batch — keeps large tables under query limits. */
 const PULL_PAGE_SIZE = 500;
+
+/** Compares two timestamps numerically via Date.parse, with string fallback. */
+function compareTimestamps(a: string, b: string): number {
+  const parse = (ts: string): number => {
+    const normalized = ts.includes('T') ? ts : ts.replace(' ', 'T');
+    return Date.parse(normalized);
+  };
+  const ta = parse(a);
+  const tb = parse(b);
+  if (Number.isFinite(ta) && Number.isFinite(tb)) {
+    return ta - tb;
+  }
+  return a < b ? -1 : a > b ? 1 : 0;
+}
 
 /** A pull-cursor position: (updated_at, id) keyset pair. */
 interface CursorPos {
@@ -222,29 +237,42 @@ export async function pullRemoteChanges(
         break;
       }
 
+      // Batch-fetch all local rows for this page in one IN (...) query so
+      // conflict detection and LWW checks don't issue N+1 SELECTs per row.
+      const remoteUuids = remoteRows.map((r) => String(r.id ?? '')).filter(Boolean);
+      const localByUuid = new Map<string, Record<string, unknown>>();
+      if (remoteUuids.length > 0) {
+        const placeholders = remoteUuids.map(() => '?').join(', ');
+        const localRows = await db.getAllAsync<Record<string, unknown>>(
+          `SELECT * FROM ${table} WHERE uuid IN (${placeholders})`,
+          ...remoteUuids
+        );
+        for (const row of localRows) {
+          if (row.uuid) {
+            localByUuid.set(String(row.uuid), row);
+          }
+        }
+      }
+
       let retryNeeded = false;
+      let tableMutated = false;
 
       for (const remote of remoteRows) {
         const remoteUpdatedAt = String(remote.updated_at ?? '');
         const remotePos: CursorPos = { updatedAt: remoteUpdatedAt, id: String(remote.id ?? '') };
 
-        // Fetch the full row so a conflict can snapshot the local version instead
-        // of silently discarding it.
-        const local = await db.getFirstAsync<Record<string, unknown> | null>(
-          `SELECT * FROM ${table} WHERE uuid = ?`,
-          String(remote.id)
-        );
+        const local = localByUuid.get(String(remote.id)) ?? null;
 
         const isTombstone = Boolean(remote.deleted_at);
         const localUpdatedAt = (local?.updated_at as string | null) ?? null;
 
-        if (local && localUpdatedAt && localUpdatedAt >= remoteUpdatedAt) {
+        if (local && localUpdatedAt && compareTimestamps(localUpdatedAt, remoteUpdatedAt) >= 0) {
           // Last-write-wins FIRST — even for tombstones: a newer local edit
           // beats a stale remote delete (the local row pushes and wins).
           result.skipped += 1;
         } else if (isTombstone) {
           if (local) {
-            const localKey = spec.table === 'settings' ? local.key : local.id;
+            const localKey = spec.table === 'settings' ? local.uuid : local.id;
             if (localKey !== undefined) {
               const queuedKey = `${table}:${String(remote.id)}`;
               if (queuedKeys.has(queuedKey)) {
@@ -262,6 +290,7 @@ export async function pullRemoteChanges(
               try {
                 await deleteLocalRow(db, spec, localKey as string | number);
                 result.deleted += 1;
+                tableMutated = true;
               } catch (error) {
                 const { code, message } = extractErrorDetails(error);
                 result.errors.push({ table, uuid: String(remote.id), operation: 'delete', code, message });
@@ -295,9 +324,11 @@ export async function pullRemoteChanges(
               }
               await updateLocalRow(db, spec, localRow);
               result.updated += 1;
+              tableMutated = true;
             } else {
               await insertLocalRow(db, spec, localRow);
               result.inserted += 1;
+              tableMutated = true;
             }
           } catch (error) {
             const { code, message } = extractErrorDetails(error);
@@ -311,6 +342,10 @@ export async function pullRemoteChanges(
         if (!appliedPos || comparePos(appliedPos, remotePos) < 0) {
           appliedPos = remotePos;
         }
+      }
+
+      if (tableMutated) {
+        invalidateTableCache(table);
       }
 
       // Persist the checkpoint: everything up to (and including) the last

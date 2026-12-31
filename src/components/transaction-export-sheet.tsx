@@ -141,7 +141,7 @@ export function TransactionExportSheet({
                 style={({ pressed }) => [
                   styles.presetChip,
                   { backgroundColor: theme.backgroundElement, borderColor: theme.border },
-                  activePreset === preset.key && { backgroundColor: theme.primary + '20', borderColor: theme.primary },
+                  activePreset === preset.key && { backgroundColor: theme.primarySoft, borderColor: theme.primary },
                   pressed && styles.pressed,
                 ]}>
                 <ThemedText
@@ -163,6 +163,7 @@ export function TransactionExportSheet({
               </ThemedText>
               <TextInput
                 placeholder="YYYY-MM-DD"
+                placeholderTextColor={theme.textMuted}
                 value={from}
                 onChangeText={(v) => handleCustomChange('from', v)}
                 autoCapitalize="none"
@@ -179,6 +180,7 @@ export function TransactionExportSheet({
               </ThemedText>
               <TextInput
                 placeholder="YYYY-MM-DD"
+                placeholderTextColor={theme.textMuted}
                 value={to}
                 onChangeText={(v) => handleCustomChange('to', v)}
                 autoCapitalize="none"
@@ -244,7 +246,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing.one,
   },
   title: {
-    fontFamily: InterFonts.bold,
+    fontFamily: InterFonts.semibold,
     fontSize: 20,
     lineHeight: 26,
     textAlign: 'center',
@@ -263,6 +265,8 @@ const styles = StyleSheet.create({
     marginTop: Spacing.one,
   },
   presetChip: {
+    minHeight: 44,
+    justifyContent: 'center',
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.one,
     borderRadius: Radius.chip,
@@ -287,6 +291,7 @@ const styles = StyleSheet.create({
   customInput: {
     fontFamily: InterFonts.medium,
     fontSize: 16,
+    fontVariant: ['tabular-nums'],
     borderWidth: 1,
     borderRadius: Radius.input,
     paddingHorizontal: Spacing.three,

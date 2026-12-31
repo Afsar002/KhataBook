@@ -50,6 +50,10 @@ export function CalculatorInput({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const [expression, setExpression] = useState(initialValue);
+
+  useEffect(() => {
+    setExpression(initialValue);
+  }, [initialValue]);
   const [showCursor, setShowCursor] = useState(true);
   const [isFocused, setIsFocused] = useState(false);
   const cursorTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -284,13 +288,7 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
   },
-  inputCard: {
-    shadowColor: '#000',
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
-  },
+  inputCard: {},
   inputArea: {
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.three,
@@ -303,20 +301,22 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
   },
   expressionText: {
-    fontSize: 36,
-    lineHeight: 44,
+    fontSize: 34,
+    lineHeight: 42,
     flex: 1,
+    fontVariant: ['tabular-nums'],
   },
   cursor: {
-    fontSize: 36,
-    lineHeight: 44,
-    fontFamily: InterFonts.bold,
+    fontSize: 34,
+    lineHeight: 42,
+    fontFamily: InterFonts.semibold,
   },
   resultText: {
     marginTop: Spacing.one,
     fontSize: 14,
     lineHeight: 20,
     fontFamily: InterFonts.medium,
+    fontVariant: ['tabular-nums'],
   },
   modalRoot: {
     flex: 1,
