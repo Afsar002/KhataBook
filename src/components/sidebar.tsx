@@ -74,10 +74,11 @@ export function Sidebar({ items }: { items: SidebarItem[] }) {
               accessibilityState={{ selected: isActive }}
               accessibilityLabel={title}
               // Include optional web-only `hovered` state without `any`.
-              style={(state: { hovered?: boolean }) => [
+              style={(state) => [
                 styles.item,
                 isActive && { backgroundColor: theme.primarySoft },
-                state.hovered &&
+                "hovered" in state &&
+                  Boolean(state.hovered) &&
                   !isActive && { backgroundColor: theme.backgroundElement },
               ]}
             >
